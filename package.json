@@ -1,0 +1,10 @@
+{
+  "name": "chess-platform",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Root deploy orchestration: builds the client, runs the server (which serves the built client + the API + Socket.IO from one origin).",
+  "scripts": {
+    "build": "npm install --prefix client && npm run build --prefix client && npm install --prefix server",
+    "start": "npm start --prefix server"
+  }
+}

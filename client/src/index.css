@@ -1,0 +1,677 @@
+/* ============================================================
+   Chess Platform — slate + copper dark theme.
+   Design tokens + shared component classes used across all pages.
+   ============================================================ */
+
+:root {
+  /* --- Palette (exact, slate-based dark UI with copper accent) --- */
+  --bg-app: #1C2128;       /* app background */
+  --bg-panel: #252B33;     /* cards, sidebars, move list, modals */
+  --border: #3A4048;       /* dividers, card borders */
+  --accent: #C97C4A;       /* copper — primary buttons, active states, links */
+  --success: #6FA88A;      /* sage — online status, wins, positive feedback */
+  --danger: #D65F5F;       /* muted rose — check indicator, resign/danger actions */
+  --text-primary: #E8E6E1; /* bone white — main text */
+  --text-secondary: #9A9E9E; /* muted labels, timestamps, secondary info */
+
+  /* --- Semantic aliases: existing token names mapped onto the palette --- */
+  --bg: var(--bg-app);
+  --bg-2: var(--bg-app);
+  --surface: var(--bg-panel);
+  --surface-2: var(--bg-panel);
+  --text: var(--text-primary);
+  --text-muted: var(--text-secondary);
+  --link: var(--accent);
+  --win: var(--success);
+  --loss: var(--danger);
+  --draw: var(--text-secondary);
+  --radius: 10px;
+  --shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
+
+  font-family: "Segoe UI", system-ui, Avenir, Helvetica, Arial, sans-serif;
+  line-height: 1.5;
+  color: var(--text-primary);
+  background-color: var(--bg-app);
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background:
+    radial-gradient(1200px 600px at 50% -10%, var(--bg-panel) 0%, var(--bg-app) 60%);
+  color: var(--text-primary);
+}
+
+#root {
+  min-height: 100vh;
+}
+
+a {
+  color: var(--link);
+  text-decoration: none;
+}
+a:hover {
+  text-decoration: underline;
+}
+
+h1,
+h2,
+h3 {
+  color: var(--text);
+}
+
+/* --- Layout helpers --- */
+.page {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 24px 16px;
+}
+.page-narrow {
+  max-width: 420px;
+  margin: 0 auto;
+  padding: 40px 16px;
+}
+.page-wide {
+  max-width: 1440px;
+}
+.row {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+.spread {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.muted {
+  color: var(--text-muted);
+}
+.center {
+  text-align: center;
+}
+
+/* --- Card --- */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 20px;
+}
+.card + .card {
+  margin-top: 16px;
+}
+
+/* --- Buttons --- */
+button,
+.btn {
+  font: inherit;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  padding: 8px 14px;
+  border-radius: 8px;
+  transition: background 0.12s, border-color 0.12s, opacity 0.12s;
+}
+button:hover:not(:disabled),
+.btn:hover:not(:disabled) {
+  background: var(--border);
+}
+button:disabled,
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--bg-app);
+  font-weight: 700;
+}
+.btn-primary:hover:not(:disabled) {
+  background: var(--accent);
+  filter: brightness(1.08);
+}
+.btn-danger {
+  background: transparent;
+  border-color: var(--danger);
+  color: var(--danger);
+}
+.btn-danger:hover:not(:disabled) {
+  background: rgba(214, 95, 95, 0.15); /* --danger @ 15% */
+}
+.btn-block {
+  width: 100%;
+}
+.btn-sm {
+  padding: 5px 10px;
+  font-size: 13px;
+}
+
+/* --- Inputs --- */
+input,
+select {
+  font: inherit;
+  color: var(--text);
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  width: 100%;
+}
+input:focus,
+select:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+label {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+.field {
+  margin-bottom: 14px;
+}
+
+/* --- Table --- */
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+th {
+  text-align: left;
+  padding: 10px 8px;
+  color: var(--text-muted);
+  font-size: 13px;
+  border-bottom: 1px solid var(--border);
+}
+td {
+  padding: 10px 8px;
+  border-bottom: 1px solid var(--border);
+}
+tbody tr:hover {
+  background: var(--bg-2);
+}
+
+/* --- Badges / status --- */
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.error-text {
+  color: var(--danger);
+  background: rgba(214, 95, 95, 0.12); /* --danger @ 12% */
+  padding: 8px 12px;
+  border-radius: 8px;
+}
+
+/* --- Game page layout --- */
+.game-layout {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+.board-col {
+  flex: 2 1 480px;
+  max-width: 680px;
+}
+.side-panel,
+.left-panel {
+  flex: 1 1 280px;
+  min-width: 240px;
+  max-width: 340px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* --- Game info card (left of the board): mode + the two players --- */
+.game-info-card {
+  padding: 12px 14px;
+}
+.gi-mode {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.gi-icon {
+  font-size: 20px;
+  color: var(--accent);
+  flex: 0 0 auto;
+}
+.gi-players {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.gi-player {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.gi-avatar {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1.5px solid var(--text-secondary);
+  flex: 0 0 auto;
+}
+.gi-avatar.white {
+  background: var(--text-primary);
+}
+.gi-avatar.black {
+  background: transparent;
+}
+.panel-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px;
+}
+.control-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.control-grid .full {
+  width: 100%;
+}
+
+/* --- Lichess-style game panel (right side of an online game) --- */
+.game-panel {
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.gp-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+}
+.gp-player {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.gp-player .player-name {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.gp-player .player-name .you {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+.gp-avatar-box {
+  display: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  background: var(--surface-2);
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  color: var(--text-muted);
+  flex: 0 0 auto;
+}
+.gp-row-mobile-bar {
+  display: none;
+}
+.gp-clock {
+  font-family: monospace;
+  font-size: 26px;
+  padding: 4px 14px;
+  border-radius: 6px;
+  background: var(--bg-2);
+  flex: 0 0 auto;
+  min-width: 92px;
+  text-align: center;
+}
+.gp-clock.active {
+  background: var(--accent);
+  color: var(--bg-app);
+  font-weight: 700;
+}
+.gp-clock.low {
+  background: var(--danger);
+  color: #fff;
+  font-weight: 700;
+}
+.gp-toolbar {
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 6px;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-2);
+}
+.gp-toolbar button {
+  flex: 1;
+  background: transparent;
+  border: none;
+  color: var(--text-secondary);
+  font-size: 15px;
+  padding: 6px 4px;
+  border-radius: 6px;
+}
+.gp-toolbar button:hover:not(:disabled) {
+  background: var(--border);
+  color: var(--text);
+}
+.gp-body {
+  flex: 1;
+  min-height: 120px;
+  max-height: 320px;
+  overflow-y: auto;
+  padding: 10px 12px;
+}
+.gp-status {
+  text-align: center;
+  padding: 20px 10px;
+}
+.gp-status strong {
+  display: block;
+  margin-top: 6px;
+  color: var(--text);
+}
+.gp-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-top: 1px solid var(--border);
+}
+.gp-actions button {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  color: var(--text-secondary);
+}
+.gp-actions button:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--text);
+}
+.gp-actions button.danger:hover:not(:disabled) {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+.gp-actions .btn-primary,
+.gp-actions .btn {
+  width: auto;
+  flex: 1;
+  height: auto;
+  padding: 8px 14px;
+  font-size: 14px;
+}
+
+/* --- Player bar --- */
+.player-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  margin: 6px 0;
+}
+.player-bar.turn {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 6px;
+  background: var(--surface-2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  color: var(--text-muted);
+  flex: 0 0 auto;
+}
+.player-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+.player-name {
+  font-weight: 600;
+}
+.player-name .you {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+.captured-tray {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  flex-wrap: wrap;
+  min-height: 18px;
+}
+.captured-tray .adv {
+  margin-left: 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+  font-weight: 700;
+}
+.clock {
+  font-family: monospace;
+  font-size: 22px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: var(--bg-2);
+  flex: 0 0 auto;
+}
+.clock.active {
+  background: var(--accent);
+  color: var(--bg-app);
+  font-weight: 700;
+}
+.disconnected {
+  color: var(--danger);
+  font-size: 12px;
+}
+.status-banner {
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-weight: 600;
+  margin: 10px 0;
+}
+.status-banner.over {
+  border-color: var(--accent);
+}
+.promo-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 5;
+}
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+}
+.floating-toast {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 10px 16px;
+  border-radius: 8px;
+  z-index: 100;
+  box-shadow: var(--shadow);
+}
+
+/* --- Presence dot --- */
+.dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  margin-right: 6px;
+}
+.dot.online { background: var(--success); }
+.dot.offline { background: var(--text-secondary); }
+
+/* --- Chat panel --- */
+.chat {
+  display: flex;
+  flex-direction: column;
+  height: 260px;
+}
+.chat-log {
+  flex: 1;
+  overflow-y: auto;
+  font-size: 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-right: 4px;
+}
+.chat-msg .who { color: var(--accent); font-weight: 600; margin-right: 4px; }
+.chat-form {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+.chat-form input { flex: 1; }
+
+/* --- Live opening label --- */
+.opening-label {
+  font-size: 13px;
+  padding: 4px 8px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.opening-label .opening-name { font-weight: 600; }
+.opening-label .opening-eco { color: var(--text-muted); font-size: 11px; }
+
+/* --- Spinner --- */
+.spinner {
+  width: 34px;
+  height: 34px;
+  margin: 0 auto 12px;
+  border: 3px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* --- Phone layout: stack board → clocks/controls → chat/mode, in that order,
+   so the board and the timer are on-screen immediately without scrolling.
+   Placed last so it reliably overrides the equal-specificity rules above. --- */
+@media (max-width: 860px) {
+  .page-wide {
+    max-width: none;
+  }
+  .page {
+    padding: 16px 10px;
+  }
+  .game-layout {
+    flex-direction: column;
+    gap: 14px;
+  }
+  .board-col,
+  .side-panel,
+  .left-panel {
+    flex: 1 1 auto;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+  .board-col { order: 1; }
+  .side-panel { order: 2; }
+  .left-panel { order: 3; }
+
+  /* Board bleeds edge-to-edge, chess.com-style, flanked by full-width clock bars. */
+  .board-col {
+    margin: 0 -10px;
+    width: calc(100% + 20px);
+    max-width: calc(100% + 20px);
+    padding: 0;
+  }
+  .gp-row-desktop-only {
+    display: none;
+  }
+  .gp-row-mobile-bar {
+    display: flex;
+    background: var(--bg-2);
+    border-radius: 0;
+    padding: 10px 14px;
+  }
+  .gp-row-mobile-bar .gp-avatar-box {
+    display: flex;
+  }
+  .gp-row-mobile-bar .dot,
+  .gp-row-mobile-bar .captured-tray {
+    display: none;
+  }
+  .gp-row-mobile-bar .gp-clock {
+    font-size: 22px;
+    min-width: 76px;
+  }
+
+  .gp-clock {
+    font-size: 22px;
+    min-width: 76px;
+    padding: 4px 10px;
+  }
+  .gp-body {
+    max-height: 220px;
+  }
+  .chat {
+    height: 200px;
+  }
+  .spread {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+}
