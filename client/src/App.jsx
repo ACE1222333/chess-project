@@ -6,12 +6,14 @@ import Dashboard from "./pages/Dashboard.jsx";
 import LocalPlay from "./pages/LocalPlay.jsx";
 import OnlineLobby from "./pages/OnlineLobby.jsx";
 import OnlineGame from "./pages/OnlineGame.jsx";
+import WatchLobby from "./pages/WatchLobby.jsx";
 import MatchHistory from "./pages/MatchHistory.jsx";
 import Replay from "./pages/Replay.jsx";
 import Analysis from "./pages/Analysis.jsx";
 import Friends from "./pages/Friends.jsx";
 import Profile from "./pages/Profile.jsx";
 import ProtectedRoute from "./components/ProtectedRoute.jsx";
+import PublicHome from "./components/PublicHome.jsx";
 import ChallengeManager from "./components/ChallengeManager.jsx";
 import { useAuth } from "./context/AuthContext.jsx";
 
@@ -21,6 +23,7 @@ export default function App() {
     <>
       {user && <ChallengeManager />}
       <Routes>
+      <Route path="/" element={<PublicHome />} />
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
       {/* Local play works without an account (both players share the screen). */}
@@ -39,6 +42,14 @@ export default function App() {
         element={
           <ProtectedRoute>
             <OnlineGame />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/watch"
+        element={
+          <ProtectedRoute>
+            <WatchLobby />
           </ProtectedRoute>
         }
       />

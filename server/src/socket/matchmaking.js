@@ -72,7 +72,8 @@ function createMatch(io, a, b, timeControl) {
     io,
     { id: white.userId, username: white.username },
     { id: black.userId, username: black.username },
-    timeControl
+    timeControl,
+    { rated: true }
   );
   emitToUser(a.userId, "match:found", {
     code,

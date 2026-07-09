@@ -50,6 +50,8 @@ async function migrate() {
   // Idempotent column adds for databases created before these columns existed
   // (MySQL has no ADD COLUMN IF NOT EXISTS, so check information_schema first).
   await addColumnIfMissing(connection, dbName, "users", "bio", "VARCHAR(280) NULL AFTER rating");
+  await addColumnIfMissing(connection, dbName, "games", "is_rated", "TINYINT(1) NOT NULL DEFAULT 0 AFTER time_control");
+  await addColumnIfMissing(connection, dbName, "games", "is_private", "TINYINT(1) NOT NULL DEFAULT 0 AFTER is_rated");
 
   await connection.end();
   console.log("[migrate] Done. Tables are ready.");

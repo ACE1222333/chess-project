@@ -5,8 +5,12 @@ import { Chess } from "chess.js";
 import ChessBoard from "../components/ChessBoard.jsx";
 import MoveHistory from "../components/MoveHistory.jsx";
 import BoardControls from "../components/BoardControls.jsx";
+import BackLink from "../components/BackLink.jsx";
 import { apiGetGame } from "../api/games.js";
 import { createEngine } from "../engine/stockfish.js";
+import { useSettings } from "../context/SettingsContext.jsx";
+import { resolveMoveSound } from "../utils/moveSound.js";
+import { findCheckSquareFromFen } from "../utils/checkSquare.js";
 import {
   toWhiteScore,
   formatEval,
@@ -34,7 +38,15 @@ function parsePgn(pgn) {
   const moves = [];
   for (const san of sans) {
     const m = replay.move(san);
-    moves.push({ from: m.from, to: m.to, promotion: m.promotion || "" });
+    moves.push({
+      from: m.from,
+      to: m.to,
+      promotion: m.promotion || "",
+      flags: m.flags,
+      isCheck: replay.isCheck(),
+      isCheckmate: replay.isCheckmate(),
+      isGameOver: replay.isGameOver(),
+    });
     fens.push(replay.fen());
   }
   return { sans, fens, moves };
@@ -52,6 +64,7 @@ function EvalBar({ whiteScore }) {
 
 export default function Analysis() {
   const { id } = useParams();
+  const { playSound, slowMotion } = useSettings();
   const [game, setGame] = useState(null);
   const [error, setError] = useState(null);
   const [index, setIndex] = useState(0);
@@ -119,15 +132,28 @@ export default function Analysis() {
   }, [game, fens]);
 
   const last = fens.length - 1;
-  const go = useCallback((t) => setIndex((i) => Math.min(last, Math.max(0, t ?? i))), [last]);
+  const go = useCallback(
+    (t) => {
+      const newIndex = Math.min(last, Math.max(0, t ?? index));
+      if (newIndex === index) return;
+      if (newIndex > index) {
+        const mv = moves[newIndex - 1];
+        playSound(resolveMoveSound({ flags: mv.flags, isCheck: mv.isCheck, isGameOver: mv.isGameOver }));
+      } else {
+        playSound("undo");
+      }
+      setIndex(newIndex);
+    },
+    [last, index, moves, playSound]
+  );
   useEffect(() => {
     const onKey = (e) => {
-      if (e.key === "ArrowLeft") setIndex((i) => Math.max(0, i - 1));
-      if (e.key === "ArrowRight") setIndex((i) => Math.min(last, i + 1));
+      if (e.key === "ArrowLeft") go(index - 1);
+      if (e.key === "ArrowRight") go(index + 1);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [last]);
+  }, [go, index]);
 
   // Per-move tags + accuracies (computed once evals are available for i and i+1).
   const { annotations, whiteAcc, blackAcc } = useMemo(() => {
@@ -158,14 +184,17 @@ export default function Analysis() {
     return (
       <div className="page-narrow">
         <p className="error-text">{error}</p>
-        <Link to="/history">← Back to history</Link>
+        <BackLink to="/history">Back to history</BackLink>
       </div>
     );
   }
   if (!game) return <p className="center" style={{ padding: 40 }}>Loading…</p>;
 
   const orientation = flip ? "black" : "white";
-  const lastMove = index > 0 ? moves[index - 1] : null;
+  const lastMove =
+    index > 0 ? { ...moves[index - 1], captured: /[ce]/.test(moves[index - 1].flags || "") } : null;
+  const checkSquare = findCheckSquareFromFen(fens[index]);
+  const checkmate = index > 0 && !!moves[index - 1].isCheckmate;
   const currentScore = evals[index];
   // Best-move arrow for the current position (if analyzed and a move remains).
   const bestUci = bests[index];
@@ -180,7 +209,7 @@ export default function Analysis() {
     <div className="page">
       <div className="spread">
         <h1 style={{ margin: 0 }}>Analysis</h1>
-        <Link to="/history">← History</Link>
+        <BackLink to="/history">History</BackLink>
       </div>
       <p className="muted" style={{ marginTop: 4 }}>
         <strong>{game.white}</strong> vs <strong>{game.black}</strong> — {game.result}
@@ -206,6 +235,9 @@ export default function Analysis() {
             <ChessBoard
               position={fens[index]}
               lastMove={lastMove}
+              checkSquare={checkSquare}
+              checkmate={checkmate}
+              slowMotion={slowMotion}
               arrows={arrows}
               boardOrientation={orientation}
               allowDragging={false}
@@ -231,7 +263,7 @@ export default function Analysis() {
             <MoveHistory
               history={sans}
               activeIndex={index}
-              onMoveClick={(ply) => setIndex(ply)}
+              onMoveClick={go}
               annotations={annotations}
             />
           </div>

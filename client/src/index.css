@@ -1,5 +1,5 @@
 /* ============================================================
-   Chess Platform — slate + copper dark theme.
+   AcesChessPlayground — slate + copper dark theme.
    Design tokens + shared component classes used across all pages.
    ============================================================ */
 
@@ -59,6 +59,24 @@ a:hover {
   text-decoration: underline;
 }
 
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.back-link:hover {
+  text-decoration: none;
+  color: var(--accent);
+}
+
+/* Generic pairing for an icon + label inside a button/link. */
+.icon-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
 h1,
 h2,
 h3 {
@@ -95,6 +113,103 @@ h3 {
 }
 .center {
   text-align: center;
+}
+.brand-heading {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.brand-heading svg {
+  color: var(--accent);
+}
+
+/* --- Dashboard --- */
+.dashboard {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 24px 20px 48px;
+}
+.dash-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 20px;
+  margin-bottom: 24px;
+  border-bottom: 1px solid var(--border);
+}
+.dash-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 800;
+  font-size: 1.25rem;
+  letter-spacing: -0.01em;
+}
+.dash-logo svg {
+  color: var(--accent);
+}
+.dash-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 24px 28px;
+}
+.dash-welcome {
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+.dash-rating {
+  text-align: center;
+}
+.dash-rating-num {
+  font-size: 2.25rem;
+  font-weight: 800;
+  color: var(--accent);
+  line-height: 1;
+}
+.dash-section-title {
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  margin: 32px 0 14px;
+}
+.dash-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+.dash-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 22px;
+  text-decoration: none;
+  color: var(--text);
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  will-change: transform;
+}
+.dash-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--accent);
+  box-shadow: var(--shadow);
+  text-decoration: none;
+}
+.dash-card-icon {
+  margin-bottom: 10px;
+  color: var(--accent);
+}
+.dash-card-title {
+  font-weight: 700;
+  font-size: 1.05rem;
+  margin-bottom: 4px;
 }
 
 /* --- Card --- */
@@ -183,6 +298,14 @@ label {
 }
 
 /* --- Table --- */
+/* --- Move history cells (class-based sizing so mobile media queries can resize it) --- */
+.movehist-cell {
+  display: inline-block;
+  width: 72px;
+  padding: 0 4px;
+  border-radius: 4px;
+}
+
 table {
   width: 100%;
   border-collapse: collapse;
@@ -248,9 +371,14 @@ tbody tr:hover {
   gap: 10px;
 }
 .gi-icon {
-  font-size: 20px;
+  display: inline-flex;
   color: var(--accent);
   flex: 0 0 auto;
+}
+.spectator-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
 }
 .gi-players {
   margin-top: 10px;
@@ -324,6 +452,8 @@ tbody tr:hover {
   color: var(--text-muted);
   font-weight: 400;
 }
+.rating-up { color: var(--win); font-weight: 700; }
+.rating-down { color: var(--loss); font-weight: 700; }
 .gp-avatar-box {
   display: none;
   width: 32px;
@@ -369,10 +499,12 @@ tbody tr:hover {
 }
 .gp-toolbar button {
   flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   background: transparent;
   border: none;
   color: var(--text-secondary);
-  font-size: 15px;
   padding: 6px 4px;
   border-radius: 6px;
 }
@@ -591,6 +723,133 @@ tbody tr:hover {
 .opening-label .opening-name { font-weight: 600; }
 .opening-label .opening-eco { color: var(--text-muted); font-size: 11px; }
 
+/* --- "Glow" board theme: event-driven pulses, built entirely with
+   box-shadow/filter + CSS animations (no per-frame JS). ChessBoard.jsx only
+   ever references these when the active theme has `effects: true`, and
+   falls back to static box-shadow/filter values (no animation) under
+   prefers-reduced-motion — see the JS-side branch for that logic. --- */
+@keyframes glow-move-pulse {
+  0% {
+    box-shadow:
+      inset 0 0 0 100px rgba(201, 124, 74, 0.35),
+      0 0 0 0 rgba(201, 124, 74, 0.9);
+  }
+  100% {
+    box-shadow:
+      inset 0 0 0 100px rgba(201, 124, 74, 0.35),
+      0 0 22px 10px rgba(201, 124, 74, 0);
+  }
+}
+@keyframes glow-capture-pulse {
+  0% {
+    box-shadow:
+      inset 0 0 0 100px rgba(214, 95, 95, 0.4),
+      0 0 0 0 rgba(214, 95, 95, 1);
+  }
+  100% {
+    box-shadow:
+      inset 0 0 0 100px rgba(214, 95, 95, 0.4),
+      0 0 34px 16px rgba(214, 95, 95, 0);
+  }
+}
+@keyframes glow-check-pulse {
+  0%, 100% {
+    box-shadow:
+      inset 0 0 0 100px rgba(214, 95, 95, 0.18),
+      0 0 10px 4px rgba(214, 95, 95, 0.55);
+  }
+  50% {
+    box-shadow:
+      inset 0 0 0 100px rgba(214, 95, 95, 0.28),
+      0 0 20px 10px rgba(214, 95, 95, 0.9);
+  }
+}
+@keyframes glow-dot-pulse {
+  0%, 100% {
+    filter: drop-shadow(0 0 2px rgba(201, 124, 74, 0.5));
+    opacity: 0.75;
+  }
+  50% {
+    filter: drop-shadow(0 0 7px rgba(201, 124, 74, 0.9));
+    opacity: 1;
+  }
+}
+
+/* --- "Cinematic" board theme: high-contrast montage-mode effects. Every
+   keyframe here animates only transform/opacity/box-shadow/filter (no
+   width/height/top/left), and every reference to these is itself gated in
+   ChessBoard.jsx behind `cinematicActive` (Cinematic theme selected AND no
+   prefers-reduced-motion), so a standard-theme or Glow-theme board never
+   pays for or renders any of this. --- */
+
+/* Pieces get a slight overshoot/settle instead of the library's default
+   linear ease, for a weightier, more "clicky" feel. react-chessboard has no
+   prop for this, so this narrowly overrides just the timing-function of its
+   own inline `transition: transform Xms` — scoped to .cinematic-scope so it
+   can never affect a piece rendered under any other theme. */
+.cinematic-scope [data-piece] {
+  transition-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+}
+
+@keyframes cinematic-shake {
+  0% { transform: translate(0, 0); }
+  20% { transform: translate(-3px, 2px); }
+  40% { transform: translate(3px, -2px); }
+  60% { transform: translate(-2px, 1px); }
+  80% { transform: translate(2px, -1px); }
+  100% { transform: translate(0, 0); }
+}
+
+@keyframes cinematic-capture-flash {
+  0% {
+    transform: scale(1);
+    box-shadow: inset 0 0 0 100px rgba(255, 196, 40, 0.15), 0 0 0 0 rgba(255, 90, 40, 0.95);
+  }
+  35% {
+    transform: scale(1.14);
+    box-shadow: inset 0 0 0 100px rgba(255, 196, 40, 0.25), 0 0 28px 14px rgba(255, 90, 40, 0.85);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: inset 0 0 0 100px rgba(255, 196, 40, 0.15), 0 0 0 0 rgba(255, 90, 40, 0);
+  }
+}
+
+@keyframes cinematic-check-flash {
+  0% { opacity: 0; }
+  30% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes cinematic-mate-win {
+  0% {
+    transform: scale(1);
+    box-shadow: inset 0 0 0 100px rgba(255, 196, 40, 0.2), 0 0 0 0 rgba(255, 196, 40, 0.9);
+  }
+  50% {
+    transform: scale(1.2);
+    box-shadow: inset 0 0 0 100px rgba(255, 196, 40, 0.35), 0 0 34px 16px rgba(255, 196, 40, 0.95);
+  }
+  100% {
+    transform: scale(1.08);
+    box-shadow: inset 0 0 0 100px rgba(255, 196, 40, 0.35), 0 0 20px 10px rgba(255, 196, 40, 0.8);
+  }
+}
+
+@keyframes cinematic-mate-lose {
+  0% { filter: grayscale(0) brightness(1); }
+  100% { filter: grayscale(0.7) brightness(0.5); }
+}
+
+.cinematic-check-flash-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 20;
+  border-radius: 6px;
+  background: radial-gradient(circle, transparent 50%, rgba(255, 90, 40, 0.6) 100%);
+}
+
 /* --- Spinner --- */
 .spinner {
   width: 34px;
@@ -673,5 +932,41 @@ tbody tr:hover {
   .spread {
     flex-wrap: wrap;
     gap: 8px;
+  }
+
+  /* Bigger tap targets for the primary in-game touch controls. */
+  .gp-toolbar button,
+  .gp-actions button {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 10px 16px;
+    font-size: 18px;
+  }
+  .movehist-cell {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 6px 8px;
+  }
+}
+
+/* --- Touch-capable devices (regardless of viewport width): enlarge tap
+   targets on pages outside the game screen, which already has its own
+   width-based mobile layout above. Gated on pointer type rather than a
+   width breakpoint so a touch tablet/laptop at a wide viewport benefits too,
+   without changing anything for a desktop mouse user. --- */
+@media (pointer: coarse) {
+  th,
+  td {
+    padding: 14px 10px;
+  }
+  .card {
+    min-height: 44px;
+  }
+  button,
+  .btn,
+  .btn-sm {
+    min-height: 40px;
+    padding: 10px 14px;
   }
 }

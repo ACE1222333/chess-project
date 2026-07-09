@@ -20,6 +20,18 @@ export function AuthProvider({ children }) {
       .finally(() => setLoading(false));
   }, []);
 
+  /** Re-fetch the logged-in user (e.g. to pick up a rating change from a
+   * just-finished rated game — the socket layer updates the DB directly and
+   * has no way to push that change into this context on its own). */
+  async function refreshUser() {
+    try {
+      const data = await apiMe();
+      setUser(data.user);
+    } catch {
+      /* ignore — keep whatever we had */
+    }
+  }
+
   async function login(email, password) {
     const data = await apiLogin(email, password);
     setUser(data.user);
@@ -38,7 +50,7 @@ export function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout }}>
+    <AuthContext.Provider value={{ user, loading, login, register, logout, refreshUser }}>
       {children}
     </AuthContext.Provider>
   );

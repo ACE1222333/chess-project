@@ -31,6 +31,8 @@ CREATE TABLE IF NOT EXISTS games (
   pgn             MEDIUMTEXT   NULL,
   result          VARCHAR(15)  NULL,            -- e.g. '1-0', '0-1', '1/2-1/2', '*'
   time_control    VARCHAR(20)  NULL,            -- e.g. '5+0', '10+5'
+  is_rated        TINYINT(1)   NOT NULL DEFAULT 0,
+  is_private      TINYINT(1)   NOT NULL DEFAULT 0, -- room-code "play a friend" game
   started_at      TIMESTAMP    NULL DEFAULT CURRENT_TIMESTAMP,
   ended_at        TIMESTAMP    NULL,
   PRIMARY KEY (id),
@@ -40,6 +42,23 @@ CREATE TABLE IF NOT EXISTS games (
     REFERENCES users (id) ON DELETE SET NULL,
   CONSTRAINT fk_games_black FOREIGN KEY (black_player_id)
     REFERENCES users (id) ON DELETE SET NULL
+) ENGINE=InnoDB;
+
+-- ---------------------------------------------------------------------------
+-- rating_history (one row per user per rated game, for a future rating graph)
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS rating_history (
+  id          INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  user_id     INT UNSIGNED NOT NULL,
+  rating      INT UNSIGNED NOT NULL,          -- resulting rating after this game
+  game_id     INT UNSIGNED NULL,
+  recorded_at TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_rating_history_user (user_id),
+  CONSTRAINT fk_rating_history_user FOREIGN KEY (user_id)
+    REFERENCES users (id) ON DELETE CASCADE,
+  CONSTRAINT fk_rating_history_game FOREIGN KEY (game_id)
+    REFERENCES games (id) ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
 -- ---------------------------------------------------------------------------

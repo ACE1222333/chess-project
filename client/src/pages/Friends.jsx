@@ -9,6 +9,7 @@ import {
 } from "../api/social.js";
 import { getSocket } from "../socket.js";
 import ChallengeButton from "../components/ChallengeButton.jsx";
+import BackLink from "../components/BackLink.jsx";
 
 export default function Friends() {
   const [data, setData] = useState(null);
@@ -53,7 +54,7 @@ export default function Friends() {
     <div className="page" style={{ maxWidth: 640 }}>
       <div className="spread">
         <h1 style={{ margin: 0 }}>Friends</h1>
-        <Link to="/dashboard">← Dashboard</Link>
+        <BackLink to="/dashboard">Dashboard</BackLink>
       </div>
 
       {error && <p className="error-text">{error}</p>}

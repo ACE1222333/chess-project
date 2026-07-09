@@ -8,8 +8,10 @@ import MoveHistory from "../components/MoveHistory.jsx";
 import PlayerBar from "../components/PlayerBar.jsx";
 import BoardControls from "../components/BoardControls.jsx";
 import OpeningLabel from "../components/OpeningLabel.jsx";
+import BackLink from "../components/BackLink.jsx";
 import { computeMaterial } from "../utils/material.js";
 import { resolveMoveSound } from "../utils/moveSound.js";
+import { findCheckSquareFromFen } from "../utils/checkSquare.js";
 
 const PROMOTION_PIECES = [
   { code: "q", label: "Queen" },
@@ -19,19 +21,20 @@ const PROMOTION_PIECES = [
 ];
 
 export default function LocalPlay() {
-  const { fen, makeMove, legalMovesFrom, reset, undo, history, status } =
+  const { fen, makeMove, legalMovesFrom, reset, undo, redo, canRedo, history, status } =
     useChessGame();
-  const { playSound } = useSettings();
+  const { playSound, slowMotion } = useSettings();
   const [orientation, setOrientation] = useState("white");
   const [pending, setPending] = useState(null);
   const [lastMove, setLastMove] = useState(null);
 
   const material = useMemo(() => computeMaterial(fen), [fen]);
+  const checkSquare = useMemo(() => findCheckSquareFromFen(fen), [fen]);
 
   function applyMove(move) {
     const info = makeMove(move);
     if (!info) return false;
-    setLastMove({ from: info.from, to: info.to });
+    setLastMove({ from: info.from, to: info.to, captured: !!info.captured });
     playSound(
       resolveMoveSound({
         flags: info.flags,
@@ -66,6 +69,27 @@ export default function LocalPlay() {
     reset();
   }
 
+  function handleUndo() {
+    const undone = undo();
+    if (!undone) return;
+    setPending(null);
+    setLastMove(null);
+    playSound("undo");
+  }
+
+  function handleRedo() {
+    const info = redo();
+    if (!info) return;
+    setLastMove({ from: info.from, to: info.to, captured: !!info.captured });
+    playSound(
+      resolveMoveSound({
+        flags: info.flags,
+        isCheck: info.isCheck,
+        isGameOver: info.isGameOver,
+      })
+    );
+  }
+
   const turnLabel = status.turn === "w" ? "White" : "Black";
   const topColor = orientation === "white" ? "b" : "w";
   const bottomColor = orientation === "white" ? "w" : "b";
@@ -82,7 +106,7 @@ export default function LocalPlay() {
     <div className="page">
       <div className="spread">
         <h1 style={{ margin: 0 }}>Local Play</h1>
-        <Link to="/dashboard">← Dashboard</Link>
+        <BackLink to="/dashboard">Dashboard</BackLink>
       </div>
       <p className="muted" style={{ marginTop: 4 }}>
         Two players, one screen. All rules enforced.
@@ -102,6 +126,9 @@ export default function LocalPlay() {
             onMove={handleMove}
             getLegalMoves={legalMovesFrom}
             lastMove={lastMove}
+            checkSquare={checkSquare}
+            checkmate={status.isCheckmate}
+            slowMotion={slowMotion}
             boardOrientation={orientation}
             allowDragging={!status.isGameOver && !pending}
             interactive={!status.isGameOver && !pending}
@@ -136,7 +163,8 @@ export default function LocalPlay() {
           <div className="panel-card">
             <div className="control-grid" style={{ marginBottom: 8 }}>
               <button className="full" onClick={handleNewGame}>New game</button>
-              <button onClick={undo} disabled={history.length === 0}>Undo</button>
+              <button onClick={handleUndo} disabled={history.length === 0}>Undo</button>
+              <button onClick={handleRedo} disabled={!canRedo}>Redo</button>
               <button onClick={() => setOrientation((o) => (o === "white" ? "black" : "white"))}>
                 Flip board
               </button>

@@ -1,0 +1,58 @@
+/* Isolation boundary styling — everything here is scoped under .marketing-scope
+   so it can never affect the app/gameplay route tree (a sibling, not a child,
+   of this layout). */
+
+.marketing-scope {
+  cursor: none;
+}
+.marketing-scope[data-reduced-motion="true"] {
+  cursor: auto;
+}
+@media (pointer: coarse) {
+  .marketing-scope {
+    cursor: auto;
+  }
+}
+
+/* --- Custom cursor (dot + trailing ring) --- */
+.custom-cursor-dot,
+.custom-cursor-ring {
+  position: fixed;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  z-index: 9999;
+  border-radius: 50%;
+  will-change: transform;
+}
+.custom-cursor-dot {
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  background: var(--accent);
+}
+.custom-cursor-ring {
+  width: 36px;
+  height: 36px;
+  margin: -18px 0 0 -18px;
+  border: 1px solid var(--accent);
+}
+.custom-cursor-ring-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: 0;
+}
+@media (pointer: coarse) {
+  .custom-cursor-dot,
+  .custom-cursor-ring {
+    display: none;
+  }
+}
+
+/* --- Magnetic button --- */
+.magnetic-btn {
+  will-change: transform;
+  display: inline-flex;
+}

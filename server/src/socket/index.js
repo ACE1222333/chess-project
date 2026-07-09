@@ -5,6 +5,7 @@ import * as gm from "./gameManager.js";
 import * as social from "./social.js";
 import * as matchmaking from "./matchmaking.js";
 import * as presence from "./presence.js";
+import * as lobby from "./lobby.js";
 import { setIO, emitToUser, userRoom } from "./ioRef.js";
 import { getAcceptedFriendIds } from "../models/friend.model.js";
 
@@ -53,6 +54,10 @@ export function initSocket(httpServer) {
     socket.on("game:abort", (p) => gm.abortGame(io, socket, p));
     socket.on("game:rematch-offer", (p) => gm.offerRematch(io, socket, p));
     socket.on("game:chat", (p) => gm.chat(io, socket, p));
+    socket.on("game:leave", (p) => gm.leaveGame(io, socket, p));
+
+    // Spectator lobby
+    socket.on("lobby:list", (ack) => lobby.listGames(ack));
 
     // Direct challenges
     socket.on("challenge:send", (p) => social.sendChallenge(io, socket, p));

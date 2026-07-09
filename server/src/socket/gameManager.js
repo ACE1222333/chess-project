@@ -1,6 +1,7 @@
 import { Chess } from "chess.js";
 
 import { saveGame } from "../models/game.model.js";
+import { applyRatingResults } from "../models/rating.model.js";
 
 /**
  * In-memory store of active games, keyed by room code.
@@ -18,6 +19,17 @@ const other = (color) => (color === "w" ? "b" : "w");
 const safeAck = (ack, payload) => {
   if (typeof ack === "function") ack(payload);
 };
+
+// Coalesce bursts of games starting/ending into a single lobby refresh signal,
+// so the Watch Games page doesn't re-fetch (and re-query ratings) once per event.
+let lobbyDirtyTimer = null;
+function markLobbyDirty(io) {
+  if (lobbyDirtyTimer) return;
+  lobbyDirtyTimer = setTimeout(() => {
+    lobbyDirtyTimer = null;
+    io.emit("lobby:dirty");
+  }, 250);
+}
 
 function parseTimeControl(tc) {
   if (!tc || tc === "unlimited" || tc === "none") {
@@ -81,7 +93,16 @@ function scheduleTimeout(io, game) {
 
 // --- State broadcasting ------------------------------------------------------
 
-function buildState(game) {
+/** Spectators currently in the room = room members that aren't a seated player's socket. */
+function countSpectators(io, game) {
+  const roomSet = io.sockets.adapter.rooms.get(room(game.code)) || new Set();
+  const occupied = [game.white?.socketId, game.black?.socketId].filter(
+    (id) => id && roomSet.has(id)
+  ).length;
+  return Math.max(0, roomSet.size - occupied);
+}
+
+function buildState(game, io) {
   const turn = game.chess.turn();
   let w = game.clock.w;
   let b = game.clock.b;
@@ -94,6 +115,8 @@ function buildState(game) {
     code: game.code,
     timeControl: game.timeControl,
     timed: game.timed,
+    isRated: !!game.isRated,
+    ratingResult: game.ratingResult || null,
     fen: game.chess.fen(),
     turn,
     check: game.chess.isCheck(),
@@ -110,19 +133,20 @@ function buildState(game) {
     clocks: { white: Math.round(w), black: Math.round(b) },
     clockRunning: game.timed && game.started && !game.over,
     serverNow: Date.now(),
+    spectatorCount: countSpectators(io, game),
     players: {
       white: game.white
-        ? { username: game.white.username, connected: game.white.connected }
+        ? { userId: game.white.userId, username: game.white.username, connected: game.white.connected }
         : null,
       black: game.black
-        ? { username: game.black.username, connected: game.black.connected }
+        ? { userId: game.black.userId, username: game.black.username, connected: game.black.connected }
         : null,
     },
   };
 }
 
 function emitState(io, game) {
-  io.to(room(game.code)).emit("game:update", buildState(game));
+  io.to(room(game.code)).emit("game:update", buildState(game, io));
 }
 
 // --- Game lifecycle ----------------------------------------------------------
@@ -148,14 +172,16 @@ function endGame(io, game, { winner, reason }) {
     winner === "w" ? "1-0" : winner === "b" ? "0-1" : "1/2-1/2";
   game.result = { winner: winner || null, reason, resultStr };
   emitState(io, game);
-  persist(game);
+  markLobbyDirty(io);
+  persist(io, game);
 }
 
-async function persist(game) {
+async function persist(io, game) {
   if (game.saved) return;
   game.saved = true;
+  let gameId = null;
   try {
-    await saveGame({
+    gameId = await saveGame({
       whiteId: game.white?.userId ?? null,
       blackId: game.black?.userId ?? null,
       pgn: game.chess.pgn(),
@@ -163,9 +189,30 @@ async function persist(game) {
       timeControl: game.timeControl,
       startedAt: game.startedAt,
       endedAt: game.endedAt,
+      isRated: game.isRated,
+      isPrivate: game.isPrivate,
     });
   } catch (err) {
     console.error("[game] Failed to save finished game:", err.message);
+  }
+
+  if (game.isRated && game.white && game.black) {
+    try {
+      const scoreFor = (color) =>
+        game.result.winner === color ? 1 : game.result.winner ? 0 : 0.5;
+      const result = await applyRatingResults(
+        gameId,
+        { userId: game.white.userId, score: scoreFor("w") },
+        { userId: game.black.userId, score: scoreFor("b") }
+      );
+      game.ratingResult = {
+        [game.white.userId]: result[game.white.userId],
+        [game.black.userId]: result[game.black.userId],
+      };
+      emitState(io, game); // follow-up broadcast carrying the rating deltas
+    } catch (err) {
+      console.error("[game] Failed to apply rating change:", err.message);
+    }
   }
 }
 
@@ -188,6 +235,9 @@ function newGameObject(code, tc) {
     over: false,
     saved: false,
     aborted: false,
+    isRated: false,
+    isPrivate: false,
+    ratingResult: null,
     result: null,
     lastMove: null,
     drawOfferBy: null,
@@ -206,14 +256,16 @@ function newGameObject(code, tc) {
  * Create a started game directly between two players (used by direct
  * challenges). The challenger plays White. Both players attach via resync.
  */
-export function createChallengeGame(io, white, black, timeControl) {
+export function createChallengeGame(io, white, black, timeControl, { rated = false } = {}) {
   const tc = parseTimeControl(timeControl);
   const code = generateCode();
   const game = newGameObject(code, tc);
+  game.isRated = rated;
   game.white = { userId: white.id, username: white.username, socketId: null, connected: false };
   game.black = { userId: black.id, username: black.username, socketId: null, connected: false };
   games.set(code, game);
   startGame(io, game);
+  markLobbyDirty(io);
   return code;
 }
 
@@ -242,6 +294,7 @@ export function createGame(io, socket, payload, ack) {
   const tc = parseTimeControl(payload?.timeControl);
   const code = generateCode();
   const game = newGameObject(code, tc);
+  game.isPrivate = true; // room-code "play a friend" game — never rated, never public
   game.white = seat(socket);
   games.set(code, game);
   socket.join(room(code));
@@ -288,9 +341,39 @@ export function resync(io, socket, payload, ack) {
   } else {
     // Not a player — allow a read-only spectator view.
     socket.join(room(game.code));
+    emitState(io, game); // let existing viewers see the updated spectator count
   }
   socket.emit("game:chat-history", game.chat); // in-memory session chat
-  safeAck(ack, { ok: true, code: game.code, color, state: buildState(game) });
+  safeAck(ack, { ok: true, code: game.code, color, state: buildState(game, io) });
+}
+
+/** A viewer (player or spectator) navigating away — leave the room so spectator
+ * counts and future broadcasts stay accurate. Harmless for players: resync()
+ * fully rejoins them on their next visit. */
+export function leaveGame(io, socket, payload) {
+  const game = games.get(payload?.code?.toUpperCase?.());
+  if (!game) return;
+  socket.leave(room(game.code));
+  emitState(io, game);
+}
+
+/** Ongoing, publicly-listable games for the Watch Games lobby (excludes
+ * room-code "play a friend" games, which are meant to stay link-only). */
+export function getActiveGames() {
+  const list = [];
+  for (const game of games.values()) {
+    if (!game.started || game.over || game.isPrivate) continue;
+    list.push({
+      code: game.code,
+      white: game.white ? { userId: game.white.userId, username: game.white.username } : null,
+      black: game.black ? { userId: game.black.userId, username: game.black.username } : null,
+      timeControl: game.timeControl,
+      timed: game.timed,
+      isRated: !!game.isRated,
+      plies: game.chess.history().length,
+    });
+  }
+  return list;
 }
 
 export function move(io, socket, payload, ack) {
@@ -465,6 +548,7 @@ export function abortGame(io, socket, payload) {
   game.turnStartedAt = null;
   game.result = { winner: null, reason: "aborted", resultStr: "*" };
   emitState(io, game); // note: NOT persisted — an abort doesn't count
+  markLobbyDirty(io);
 }
 
 // --- Rematch (swap colors, same time control) --------------------------------
@@ -487,11 +571,14 @@ function createRematch(io, game) {
   const tc = parseTimeControl(game.timeControl);
   const code = generateCode();
   const next = newGameObject(code, tc);
+  next.isRated = game.isRated;
+  next.isPrivate = game.isPrivate;
   // Swap colors: previous black is now white.
   next.white = { ...game.black };
   next.black = { ...game.white };
   games.set(code, next);
   startGame(io, next);
+  if (!next.isPrivate) markLobbyDirty(io);
   game.rematchCode = code;
   io.to(room(game.code)).emit("game:rematch-start", { code });
 }

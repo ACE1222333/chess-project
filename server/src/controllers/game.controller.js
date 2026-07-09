@@ -38,6 +38,7 @@ export async function getMyGames(req, res, next) {
         result: g.result,
         outcome: outcomeFor(g.result, myColor),
         timeControl: g.time_control,
+        isRated: !!g.is_rated,
         endedAt: g.ended_at,
       };
     });

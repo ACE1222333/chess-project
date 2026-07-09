@@ -1,0 +1,129 @@
+.landing {
+  overflow-x: clip; /* the parallax board and word-reveal both push past their box */
+}
+
+.landing-nav {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 24px clamp(20px, 5vw, 56px);
+}
+.landing-wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 800;
+  font-size: 1.1rem;
+  letter-spacing: -0.01em;
+}
+.landing-wordmark svg {
+  color: var(--accent);
+}
+.landing-nav-link {
+  color: var(--text);
+  font-weight: 600;
+}
+.landing-nav-link:hover {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+/* --- Hero --- */
+.hero {
+  position: relative;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  isolation: isolate; /* keeps the board behind hero-copy regardless of paint order */
+}
+.hero-board-wrap {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.16;
+  pointer-events: none;
+  will-change: transform;
+  z-index: 0;
+}
+.hero-copy {
+  position: relative;
+  z-index: 1;
+  max-width: 720px;
+  text-align: center;
+}
+.hero-headline {
+  font-size: clamp(2.75rem, 7vw, 5.5rem);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  margin: 0 0 20px;
+  overflow: hidden; /* clips each word's slide-up entrance */
+}
+.hero-sub {
+  font-size: clamp(1rem, 2vw, 1.25rem);
+  color: var(--text-muted);
+  margin: 0 auto 32px;
+  max-width: 520px;
+}
+.hero-cta {
+  font-size: 1.05rem;
+  padding: 14px 32px;
+  border-radius: 999px;
+}
+
+/* --- Pinned feature section --- */
+.feature-pin {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+.feature-pin-inner {
+  max-width: 1100px;
+  width: 100%;
+  text-align: center;
+}
+.feature-pin-title {
+  font-size: clamp(1.75rem, 4vw, 2.75rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin: 0 0 48px;
+}
+.feature-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 20px;
+}
+.feature-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 28px 24px;
+  text-align: left;
+  will-change: transform, opacity;
+}
+.feature-card h3 {
+  margin: 0 0 10px;
+  font-size: 1.15rem;
+}
+.feature-card p {
+  margin: 0;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+@media (max-width: 640px) {
+  .hero-board-wrap {
+    opacity: 0.1;
+  }
+}

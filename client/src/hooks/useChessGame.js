@@ -19,6 +19,10 @@ export function useChessGame(initialFen) {
   }
   const game = gameRef.current;
 
+  // Moves undone via undo(), most-recently-undone last — replayed by redo().
+  // Any new move played invalidates this (can't redo past a diverging line).
+  const redoStackRef = useRef([]);
+
   const [fen, setFen] = useState(game.fen());
 
   /**
@@ -29,6 +33,7 @@ export function useChessGame(initialFen) {
     (move) => {
       try {
         const result = game.move(move);
+        redoStackRef.current = [];
         const info = {
           ...result,
           isCheck: game.isCheck(),
@@ -52,13 +57,38 @@ export function useChessGame(initialFen) {
 
   const reset = useCallback(() => {
     game.reset();
+    redoStackRef.current = [];
     setFen(game.fen());
   }, [game]);
 
+  /** Undo one ply. Returns the undone move (for sound/UI) or null if there was none. */
   const undo = useCallback(() => {
-    game.undo();
+    const undone = game.undo();
+    if (undone) redoStackRef.current.push(undone);
     setFen(game.fen());
+    return undone;
   }, [game]);
+
+  /**
+   * Replay the most recently undone move. Returns move info (same shape as
+   * makeMove) so callers can pick a sound, or null if there's nothing to redo.
+   */
+  const redo = useCallback(() => {
+    const next = redoStackRef.current.pop();
+    if (!next) return null;
+    const result = game.move({ from: next.from, to: next.to, promotion: next.promotion });
+    if (!result) return null;
+    const info = {
+      ...result,
+      isCheck: game.isCheck(),
+      isCheckmate: game.isCheckmate(),
+      isGameOver: game.isGameOver(),
+    };
+    setFen(game.fen());
+    return info;
+  }, [game]);
+
+  const canRedo = redoStackRef.current.length > 0;
 
   // Derived state — recomputed whenever the position (fen) changes.
   const history = useMemo(() => game.history(), [game, fen]);
@@ -95,5 +125,5 @@ export function useChessGame(initialFen) {
     };
   }, [game, fen]);
 
-  return { fen, makeMove, legalMovesFrom, reset, undo, history, status };
+  return { fen, makeMove, legalMovesFrom, reset, undo, redo, canRedo, history, status };
 }

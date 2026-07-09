@@ -1,10 +1,45 @@
+import { useEffect, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { Globe, Swords, ScrollText, Eye, Users, IdCard } from "lucide-react";
 
 import { useAuth } from "../context/AuthContext.jsx";
+import { gsap, useGSAP } from "../lib/motion/gsapConfig.js";
+import BrandMark from "../components/BrandMark.jsx";
+
+const NAV_ITEMS = [
+  { to: "/play/online", icon: Globe, title: "Play Online", desc: "Create or join a game by code" },
+  { to: "/play/local", icon: Swords, title: "Local Play", desc: "Two players, one screen" },
+  { to: "/history", icon: ScrollText, title: "Match History", desc: "Review & replay past games" },
+  { to: "/watch", icon: Eye, title: "Watch Games", desc: "Spectate ongoing matches live" },
+  { to: "/friends", icon: Users, title: "Friends", desc: "Requests, online status, challenges" },
+];
 
 export default function Dashboard() {
-  const { user, logout } = useAuth();
+  const { user, logout, refreshUser } = useAuth();
   const navigate = useNavigate();
+  const rootRef = useRef(null);
+
+  // Rating updates happen server-side after a rated game ends; re-fetch on
+  // every dashboard visit so it doesn't show a stale value from login time.
+  useEffect(() => {
+    refreshUser();
+  }, []);
+
+  // A single, fast one-time entrance — no scroll-triggering, no pinning, no
+  // custom cursor. This page gets visited constantly (after every game), so
+  // it needs to feel snappy every time, not like a show.
+  useGSAP(
+    () => {
+      gsap.from(".dash-header, .dash-banner, .dash-card", {
+        opacity: 0,
+        y: 14,
+        duration: 0.45,
+        stagger: 0.05,
+        ease: "power2.out",
+      });
+    },
+    { scope: rootRef }
+  );
 
   async function handleLogout() {
     await logout();
@@ -12,45 +47,37 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="page" style={{ maxWidth: 720 }}>
-      <div className="spread">
-        <h1 style={{ margin: 0 }}>♟ Dashboard</h1>
+    <div className="dashboard" ref={rootRef}>
+      <header className="dash-header">
+        <span className="dash-logo">
+          <BrandMark size={20} /> AcesChessPlayground
+        </span>
         <button className="btn-sm" onClick={handleLogout}>Log out</button>
-      </div>
+      </header>
 
-      <div className="card" style={{ marginTop: 16 }}>
-        <div className="spread">
-          <div>
-            <div style={{ fontSize: 20, fontWeight: 700 }}>{user.username}</div>
-            <div className="muted">{user.email}</div>
-          </div>
-          <div className="center">
-            <div style={{ fontSize: 28, fontWeight: 700, color: "var(--accent)" }}>{user.rating}</div>
-            <div className="muted" style={{ fontSize: 12 }}>rating</div>
-          </div>
+      <div className="dash-banner">
+        <div>
+          <div className="dash-welcome">Welcome back, {user.username}</div>
+          <div className="muted">{user.email}</div>
+        </div>
+        <div className="dash-rating">
+          <div className="dash-rating-num">{user.rating}</div>
+          <div className="muted" style={{ fontSize: 12 }}>rating</div>
         </div>
       </div>
 
-      <h2 style={{ fontSize: 18, marginTop: 24 }}>Play</h2>
-      <div className="row">
-        <Link to="/play/online" className="card" style={{ flex: "1 1 200px", textDecoration: "none" }}>
-          <div style={{ fontSize: 22 }}>🌐 Play Online</div>
-          <div className="muted">Create or join a game by code</div>
-        </Link>
-        <Link to="/play/local" className="card" style={{ flex: "1 1 200px", textDecoration: "none" }}>
-          <div style={{ fontSize: 22 }}>♟ Local Play</div>
-          <div className="muted">Two players, one screen</div>
-        </Link>
-        <Link to="/history" className="card" style={{ flex: "1 1 200px", textDecoration: "none" }}>
-          <div style={{ fontSize: 22 }}>📜 Match History</div>
-          <div className="muted">Review &amp; replay past games</div>
-        </Link>
-        <Link to="/friends" className="card" style={{ flex: "1 1 200px", textDecoration: "none" }}>
-          <div style={{ fontSize: 22 }}>👥 Friends</div>
-          <div className="muted">Requests, online status, challenges</div>
-        </Link>
-        <Link to={`/u/${user.username}`} className="card" style={{ flex: "1 1 200px", textDecoration: "none" }}>
-          <div style={{ fontSize: 22 }}>🪪 My Profile</div>
+      <h2 className="dash-section-title">Play</h2>
+      <div className="dash-grid">
+        {NAV_ITEMS.map((item) => (
+          <Link key={item.to} to={item.to} className="dash-card">
+            <div className="dash-card-icon"><item.icon size={26} /></div>
+            <div className="dash-card-title">{item.title}</div>
+            <div className="muted">{item.desc}</div>
+          </Link>
+        ))}
+        <Link to={`/u/${user.username}`} className="dash-card">
+          <div className="dash-card-icon"><IdCard size={26} /></div>
+          <div className="dash-card-title">My Profile</div>
           <div className="muted">Bio, rating, record</div>
         </Link>
       </div>

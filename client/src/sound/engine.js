@@ -95,6 +95,9 @@ const SOUNDS = {
 
   // soft high tick for low-time warning
   lowtime: (t) => blip(t, { type: "sine", f0: 880, dur: 0.045, peak: 0.12 }),
+
+  // "move" reversed and softened — a piece sliding back, for undo/stepping back
+  undo: (t) => blip(t, { type: "sine", f0: 170, f1: 260, dur: 0.07, peak: 0.14, filter: 1300 }),
 };
 
 /** Play a named sound. No-op if Web Audio is unavailable. */

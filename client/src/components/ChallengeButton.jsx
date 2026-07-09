@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Swords } from "lucide-react";
 
 import { getSocket } from "../socket.js";
 
@@ -25,8 +26,9 @@ export default function ChallengeButton({ userId, disabled }) {
           <option key={v} value={v}>{l}</option>
         ))}
       </select>
-      <button className="btn-primary" onClick={challenge} disabled={disabled || sent}>
-        {sent ? "Challenge sent" : "⚔ Challenge"}
+      <button className="btn-primary icon-label" onClick={challenge} disabled={disabled || sent}>
+        {!sent && <Swords size={15} />}
+        {sent ? "Challenge sent" : "Challenge"}
       </button>
     </div>
   );

@@ -11,6 +11,7 @@ import {
 } from "../api/social.js";
 import { getSocket } from "../socket.js";
 import ChallengeButton from "../components/ChallengeButton.jsx";
+import BackLink from "../components/BackLink.jsx";
 
 const OUTCOME_COLOR = { Win: "var(--win)", Loss: "var(--loss)", Draw: "var(--draw)" };
 
@@ -64,7 +65,7 @@ export default function Profile() {
     return (
       <div className="page-narrow">
         <p className="error-text">{error}</p>
-        <Link to="/dashboard">← Dashboard</Link>
+        <BackLink to="/dashboard">Dashboard</BackLink>
       </div>
     );
   }
@@ -76,7 +77,7 @@ export default function Profile() {
     <div className="page" style={{ maxWidth: 640 }}>
       <div className="spread">
         <h1 style={{ margin: 0 }}>Profile</h1>
-        <Link to="/dashboard">← Dashboard</Link>
+        <BackLink to="/dashboard">Dashboard</BackLink>
       </div>
 
       <div className="card" style={{ marginTop: 16 }}>

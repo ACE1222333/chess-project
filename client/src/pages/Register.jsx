@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 import { useAuth } from "../context/AuthContext.jsx";
+import BrandMark from "../components/BrandMark.jsx";
 
 export default function Register() {
   const { register } = useAuth();
@@ -28,7 +29,11 @@ export default function Register() {
 
   return (
     <div className="page-narrow">
-      <h1 className="center">♟ Chess Platform</h1>
+      <h1 className="center">
+        <span className="brand-heading">
+          <BrandMark size={26} /> AcesChessPlayground
+        </span>
+      </h1>
       <div className="card">
         <h2 style={{ marginTop: 0 }}>Create account</h2>
         <form onSubmit={handleSubmit}>

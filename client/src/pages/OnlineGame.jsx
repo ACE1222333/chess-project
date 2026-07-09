@@ -1,6 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Chess } from "chess.js";
+import {
+  Zap,
+  Eye,
+  X,
+  Handshake,
+  RotateCcw,
+  Flag,
+  SkipBack,
+  ChevronLeft,
+  ChevronRight,
+  SkipForward,
+  FlipVertical2,
+} from "lucide-react";
 
 import { getSocket } from "../socket.js";
 import { useSettings } from "../context/SettingsContext.jsx";
@@ -11,8 +24,10 @@ import CapturedTray from "../components/CapturedTray.jsx";
 import BoardControls from "../components/BoardControls.jsx";
 import Chat from "../components/Chat.jsx";
 import OpeningLabel from "../components/OpeningLabel.jsx";
+import BackLink from "../components/BackLink.jsx";
 import { computeMaterial } from "../utils/material.js";
 import { resolveMoveSound } from "../utils/moveSound.js";
+import { findCheckSquareFromFen } from "../utils/checkSquare.js";
 
 const PROMOTION_PIECES = [
   { code: "q", label: "Queen" },
@@ -68,7 +83,7 @@ function pseudoTargets(fen, square, myColor) {
 export default function OnlineGame() {
   const { code } = useParams();
   const navigate = useNavigate();
-  const { playSound } = useSettings();
+  const { playSound, slowMotion } = useSettings();
   const [state, setState] = useState(null);
   const [myColor, setMyColor] = useState(null);
   const [error, setError] = useState(null);
@@ -125,6 +140,7 @@ export default function OnlineGame() {
       socket.off("game:update", onUpdate);
       socket.off("game:rematch-start", onRematch);
       socket.off("connect", doResync);
+      socket.emit("game:leave", { code });
     };
   }, [code, applyState, navigate]);
 
@@ -254,6 +270,9 @@ export default function OnlineGame() {
     return c.fen();
   }, [state, viewPly]);
 
+  const checkSquare = useMemo(() => findCheckSquareFromFen(displayFen), [displayFen]);
+  const checkmate = isLive && state?.over && state?.result?.reason === "checkmate";
+
   function stepStart() {
     setViewPly(0);
   }
@@ -292,7 +311,7 @@ export default function OnlineGame() {
     return (
       <div className="page-narrow">
         <p className="error-text">{error}</p>
-        <Link to="/play/online">← Back to lobby</Link>
+        <BackLink to="/play/online">Back to lobby</BackLink>
       </div>
     );
   }
@@ -318,6 +337,7 @@ export default function OnlineGame() {
     const captured = color === "w" ? material.capturedByWhite : material.capturedByBlack;
     const advantage = color === "w" ? Math.max(0, material.diff) : Math.max(0, -material.diff);
     const initial = (p?.username || "?").charAt(0).toUpperCase();
+    const delta = p && state.ratingResult ? state.ratingResult[p.userId]?.delta : null;
     return (
       <div className={`gp-row${extraClass ? ` ${extraClass}` : ""}`}>
         <div className="gp-player">
@@ -326,6 +346,11 @@ export default function OnlineGame() {
           <span className="player-name">
             {p?.username || "…waiting"}
             {myColor === color && <span className="you"> (you)</span>}
+            {delta != null && (
+              <span className={delta >= 0 ? "rating-up" : "rating-down"} style={{ marginLeft: 6, fontSize: 12 }}>
+                {delta >= 0 ? `+${delta}` : delta}
+              </span>
+            )}
           </span>
           <CapturedTray ownerColor={color} captured={captured} advantage={advantage} />
         </div>
@@ -361,15 +386,16 @@ export default function OnlineGame() {
   const canAbort = state.started && !state.over && state.plies === 0 && Boolean(myColor);
   const emit = (ev) => getSocket().emit(ev, { code });
 
+  const modeWord = state.isRated ? "Rated" : "Casual";
   const modeLabel = state.timeControl === "unlimited"
-    ? "Unlimited • Casual"
-    : `${state.timeControl} • Casual • ${TC_CATEGORY[state.timeControl] || "Casual"}`;
+    ? `Unlimited • ${modeWord}`
+    : `${state.timeControl} • ${modeWord} • ${TC_CATEGORY[state.timeControl] || "Casual"}`;
 
   return (
     <div className="page page-wide">
       <div className="spread">
         <h1 style={{ margin: 0 }}>Online Game</h1>
-        <Link to="/dashboard">← Dashboard</Link>
+        <BackLink to="/dashboard">Dashboard</BackLink>
       </div>
 
       {!state.started && (
@@ -406,10 +432,17 @@ export default function OnlineGame() {
         <div className="left-panel">
           <div className="panel-card game-info-card">
             <div className="gi-mode">
-              <span className="gi-icon">⚡</span>
+              <span className="gi-icon"><Zap size={18} /></span>
               <div>
                 <div>{modeLabel}</div>
-                <div className="muted" style={{ fontSize: 12 }}>Right now</div>
+                <div className="muted" style={{ fontSize: 12 }}>
+                  {!myColor ? "Spectating" : "Right now"}
+                  {state.spectatorCount > 0 && (
+                    <span className="spectator-count">
+                      {" "}· <Eye size={13} /> {state.spectatorCount} watching
+                    </span>
+                  )}
+                </div>
               </div>
             </div>
             <div className="gi-players">
@@ -432,8 +465,15 @@ export default function OnlineGame() {
             position={displayFen}
             onMove={handleMove}
             getLegalMoves={getLegalMoves}
-            lastMove={isLive && state.lastMove ? { from: state.lastMove.from, to: state.lastMove.to } : null}
+            lastMove={
+              isLive && state.lastMove
+                ? { from: state.lastMove.from, to: state.lastMove.to, captured: /[ce]/.test(state.lastMove.flags || "") }
+                : null
+            }
             premove={premove}
+            checkSquare={checkSquare}
+            checkmate={checkmate}
+            slowMotion={slowMotion}
             boardOrientation={orientation}
             allowDragging={canPlay && isLive}
             interactive={canPlay && isLive}
@@ -446,7 +486,9 @@ export default function OnlineGame() {
             <div className="center" style={{ marginTop: 6 }}>
               <span className="muted" style={{ fontSize: 13 }}>
                 Premove: {premove.from}→{premove.to}{" "}
-                <button className="btn-sm" onClick={() => setPremove(null)}>✕</button>
+                <button className="btn-sm" onClick={() => setPremove(null)}>
+                  <X size={13} />
+                </button>
               </span>
             </div>
           )}
@@ -470,11 +512,21 @@ export default function OnlineGame() {
             {row(topColor, "gp-row-desktop-only")}
 
             <div className="gp-toolbar">
-              <button title="Go to start" onClick={stepStart} disabled={viewPly === 0 || totalPlies === 0}>⏮</button>
-              <button title="Step back (←)" onClick={stepBack} disabled={viewPly === 0 || totalPlies === 0}>◀</button>
-              <button title="Step forward (→)" onClick={stepForward} disabled={isLive}>▶</button>
-              <button title="Go to live" onClick={stepEnd} disabled={isLive}>⏭</button>
-              <button title="Flip board" onClick={() => setFlip((f) => !f)}>☰</button>
+              <button title="Go to start" onClick={stepStart} disabled={viewPly === 0 || totalPlies === 0}>
+                <SkipBack size={16} />
+              </button>
+              <button title="Step back (←)" onClick={stepBack} disabled={viewPly === 0 || totalPlies === 0}>
+                <ChevronLeft size={16} />
+              </button>
+              <button title="Step forward (→)" onClick={stepForward} disabled={isLive}>
+                <ChevronRight size={16} />
+              </button>
+              <button title="Go to live" onClick={stepEnd} disabled={isLive}>
+                <SkipForward size={16} />
+              </button>
+              <button title="Flip board" onClick={() => setFlip((f) => !f)}>
+                <FlipVertical2 size={16} />
+              </button>
             </div>
 
             <div className="gp-body">
@@ -501,7 +553,9 @@ export default function OnlineGame() {
               )}
             </div>
 
-            {state.over ? (
+            {!myColor ? (
+              <div className="gp-actions center muted">Spectating — moves are disabled.</div>
+            ) : state.over ? (
               <div className="gp-actions">
                 <button className="btn-primary" onClick={() => emit("game:rematch-offer")} disabled={rematchPending}>
                   {rematchPending ? "Rematch offered…" : "Rematch"}
@@ -510,20 +564,22 @@ export default function OnlineGame() {
               </div>
             ) : (
               <div className="gp-actions">
-                <button title="Abort" onClick={() => emit("game:abort")} disabled={!canAbort}>✕</button>
+                <button title="Abort" onClick={() => emit("game:abort")} disabled={!canAbort}>
+                  <X size={16} />
+                </button>
                 <button
                   title={drawPending ? "Draw offered…" : "Offer draw"}
                   onClick={() => emit("game:draw-offer")}
                   disabled={!canPlay || drawPending}
                 >
-                  ½
+                  <Handshake size={16} />
                 </button>
                 <button
                   title={takebackPending ? "Takeback sent…" : "Request takeback"}
                   onClick={() => emit("game:takeback-offer")}
                   disabled={!canPlay || takebackPending || state.plies === 0}
                 >
-                  ⇄
+                  <RotateCcw size={16} />
                 </button>
                 <button
                   title="Resign"
@@ -531,7 +587,7 @@ export default function OnlineGame() {
                   onClick={() => window.confirm("Resign this game?") && emit("game:resign")}
                   disabled={!canPlay}
                 >
-                  🚩
+                  <Flag size={16} />
                 </button>
               </div>
             )}

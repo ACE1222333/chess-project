@@ -26,17 +26,15 @@ export default function MoveHistory({
   const clickable = typeof onMoveClick === "function";
 
   const cell = (move) => {
-    if (!move) return <span style={{ width: 72 }} />;
+    if (!move) return <span className="movehist-cell" />;
     const isActive = activeIndex === move.ply;
     const ann = annotations ? annotations[move.ply] : null;
     return (
       <span
+        className="movehist-cell"
         onClick={clickable ? () => onMoveClick(move.ply) : undefined}
         style={{
-          width: 72,
           cursor: clickable ? "pointer" : "default",
-          padding: "0 4px",
-          borderRadius: 4,
           background: isActive ? "var(--accent)" : "transparent",
           color: isActive ? "var(--bg-app)" : "inherit",
           fontWeight: isActive ? 700 : 400,

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 import { getSocket } from "../socket.js";
+import BackLink from "../components/BackLink.jsx";
 
 // minutes|increment presets, grouped by category.
 const TIME_CONTROL_GROUPS = [
@@ -109,7 +110,7 @@ export default function OnlineLobby() {
     <div className="page" style={{ maxWidth: 480 }}>
       <div className="spread">
         <h1 style={{ margin: 0 }}>Play Online</h1>
-        <Link to="/dashboard">← Dashboard</Link>
+        <BackLink to="/dashboard">Dashboard</BackLink>
       </div>
 
       {error && <p className="error-text" style={{ marginTop: 12 }}>{error}</p>}
