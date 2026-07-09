@@ -13,14 +13,17 @@ dns.setDefaultResultOrder("ipv4first");
 /**
  * Simple migration runner: executes db/schema.sql against MySQL.
  *
- * It connects WITHOUT selecting a database (the schema file creates it),
- * and enables multipleStatements so the whole file runs in one go.
- * Everything uses "IF NOT EXISTS", so this is safe to run repeatedly.
+ * It connects WITHOUT selecting a database, creates/selects the one named by
+ * DB_NAME itself (some hosts, like Railway, provision the database under
+ * their own name rather than "chess_platform"), then runs schema.sql with
+ * multipleStatements so the whole file runs in one go. Everything uses
+ * "IF NOT EXISTS", so this is safe to run repeatedly.
  */
 async function migrate() {
   const __dirname = path.dirname(fileURLToPath(import.meta.url));
   const schemaPath = path.join(__dirname, "schema.sql");
   const sql = await readFile(schemaPath, "utf8");
+  const dbName = process.env.DB_NAME || "chess_platform";
 
   const connection = await mysql.createConnection({
     host: process.env.DB_HOST || "localhost",
@@ -30,12 +33,22 @@ async function migrate() {
     multipleStatements: true,
   });
 
+  try {
+    await connection.query(
+      `CREATE DATABASE IF NOT EXISTS \`${dbName}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`
+    );
+  } catch (err) {
+    // Some managed hosts pre-provision the database and don't grant CREATE
+    // DATABASE to the app user — fine as long as it already exists.
+    console.warn(`[migrate] Skipping CREATE DATABASE (${err.message}); assuming it already exists.`);
+  }
+  await connection.query(`USE \`${dbName}\``);
+
   console.log("[migrate] Running schema.sql …");
   await connection.query(sql);
 
   // Idempotent column adds for databases created before these columns existed
   // (MySQL has no ADD COLUMN IF NOT EXISTS, so check information_schema first).
-  const dbName = process.env.DB_NAME || "chess_platform";
   await addColumnIfMissing(connection, dbName, "users", "bio", "VARCHAR(280) NULL AFTER rating");
 
   await connection.end();

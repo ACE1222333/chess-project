@@ -1,13 +1,9 @@
 -- Chess Platform — database schema
 -- Run via: npm run migrate  (from /server)
 --
--- Safe to re-run: uses CREATE DATABASE / TABLE IF NOT EXISTS.
-
-CREATE DATABASE IF NOT EXISTS chess_platform
-  CHARACTER SET utf8mb4
-  COLLATE utf8mb4_unicode_ci;
-
-USE chess_platform;
+-- Safe to re-run: uses CREATE TABLE IF NOT EXISTS.
+-- The target database itself is created/selected by migrate.js (from DB_NAME),
+-- not hardcoded here, since hosts like Railway provision it under their own name.
 
 -- ---------------------------------------------------------------------------
 -- users
