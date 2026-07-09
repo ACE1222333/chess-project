@@ -1,10 +1,15 @@
 import "dotenv/config";
+import dns from "node:dns";
 import { createServer } from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import express from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
+
+// See db/migrate.js for why: avoids a blank AggregateError when connecting to
+// MySQL over a container platform's private network (e.g. Railway).
+dns.setDefaultResultOrder("ipv4first");
 
 import healthRoutes from "./routes/health.routes.js";
 import authRoutes from "./routes/auth.routes.js";

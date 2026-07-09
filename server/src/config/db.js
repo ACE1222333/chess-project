@@ -33,7 +33,10 @@ export async function pingDatabase() {
     conn.release();
     return true;
   } catch (err) {
-    console.error("[db] Could not reach MySQL:", err.message);
+    console.error("[db] Could not reach MySQL:", err?.message || err);
+    if (Array.isArray(err?.errors)) {
+      for (const e of err.errors) console.error("  →", e?.message || e);
+    }
     return false;
   }
 }

@@ -1,8 +1,14 @@
 import "dotenv/config";
+import dns from "node:dns";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import mysql from "mysql2/promise";
+
+// Prefer IPv4 when a hostname resolves to both (common on container platforms
+// like Railway's private network). Without this, Node's dual-stack "happy
+// eyeballs" lookup can fail with a blank AggregateError instead of connecting.
+dns.setDefaultResultOrder("ipv4first");
 
 /**
  * Simple migration runner: executes db/schema.sql against MySQL.
@@ -49,6 +55,12 @@ async function addColumnIfMissing(connection, dbName, table, column, definition)
 }
 
 migrate().catch((err) => {
-  console.error("[migrate] Failed:", err.message);
+  console.error("[migrate] Failed:", err?.message || err);
+  // AggregateError (common for dual-stack DNS/connection failures) has a blank
+  // top-level .message — the real reasons are in .errors[].
+  if (Array.isArray(err?.errors)) {
+    for (const e of err.errors) console.error("  →", e?.message || e);
+  }
+  if (err?.stack) console.error(err.stack);
   process.exit(1);
 });
