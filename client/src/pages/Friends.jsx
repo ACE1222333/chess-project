@@ -10,6 +10,7 @@ import {
 import { getSocket } from "../socket.js";
 import ChallengeButton from "../components/ChallengeButton.jsx";
 import BackLink from "../components/BackLink.jsx";
+import BrandMark from "../components/BrandMark.jsx";
 
 export default function Friends() {
   const [data, setData] = useState(null);
@@ -51,68 +52,83 @@ export default function Friends() {
   async function remove(id) { await apiRemoveFriend(id); load(); }
 
   return (
-    <div className="page" style={{ maxWidth: 640 }}>
-      <div className="spread">
-        <h1 style={{ margin: 0 }}>Friends</h1>
+    <div className="dashboard">
+      <header className="app-header narrow">
         <BackLink to="/dashboard">Dashboard</BackLink>
-      </div>
+        <span className="app-wordmark">
+          <BrandMark size={18} /> AcesChessPlayground
+        </span>
+      </header>
 
-      {error && <p className="error-text">{error}</p>}
+      <div className="dashboard-body" style={{ maxWidth: 900 }}>
+        <h1 style={{ margin: "0 0 30px" }}>Friends</h1>
 
-      <div className="card" style={{ marginTop: 16 }}>
-        <h2 style={{ marginTop: 0, fontSize: 18 }}>Add a friend</h2>
-        <form onSubmit={addFriend} style={{ display: "flex", gap: 8 }}>
-          <input value={username} onChange={(e) => setUsername(e.target.value)} placeholder="username" />
-          <button className="btn-primary" type="submit" disabled={!username.trim()}>Send request</button>
-        </form>
-        {msg && <p className="muted" style={{ marginBottom: 0 }}>{msg}</p>}
-      </div>
+        {error && <p className="error-text">{error}</p>}
 
-      {data?.incoming?.length > 0 && (
-        <div className="card">
-          <h2 style={{ marginTop: 0, fontSize: 18 }}>Friend requests</h2>
-          {data.incoming.map((u) => (
-            <div key={u.id} className="spread" style={{ padding: "6px 0" }}>
-              <Link to={`/u/${u.username}`}>{u.username}</Link>
-              <span className="control-grid">
-                <button className="btn-sm btn-primary" onClick={() => accept(u.id)}>Accept</button>
-                <button className="btn-sm" onClick={() => remove(u.id)}>Decline</button>
-              </span>
-            </div>
-          ))}
+        <div className="setup-card" style={{ marginBottom: 36 }}>
+          <div style={{ fontSize: 16, fontWeight: 600, marginBottom: 6 }}>Add a friend</div>
+          <form onSubmit={addFriend} style={{ display: "flex", gap: 8 }}>
+            <input value={username} onChange={(e) => setUsername(e.target.value)} placeholder="username" />
+            <button className="btn-primary" type="submit" disabled={!username.trim()}>Send request</button>
+          </form>
+          {msg && <p className="muted" style={{ marginBottom: 0, marginTop: 10 }}>{msg}</p>}
         </div>
-      )}
 
-      <div className="card">
-        <h2 style={{ marginTop: 0, fontSize: 18 }}>Your friends</h2>
+        {data?.incoming?.length > 0 && (
+          <>
+            <div className="section-label">Requests</div>
+            <div className="bordered-list" style={{ marginBottom: 36 }}>
+              {data.incoming.map((u) => (
+                <div key={u.id} className="bordered-list-row" style={{ gridTemplateColumns: "1fr auto" }}>
+                  <span style={{ fontSize: 14 }}>
+                    <Link to={`/u/${u.username}`}><strong>{u.username}</strong></Link>{" "}
+                    <span className="muted">wants to connect</span>
+                  </span>
+                  <span style={{ display: "flex", gap: 8 }}>
+                    <button className="btn-sm btn-primary" onClick={() => accept(u.id)}>Accept</button>
+                    <button className="btn-sm" onClick={() => remove(u.id)}>Decline</button>
+                  </span>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+
+        <div className="section-label">Your friends{data ? ` — ${data.friends.length}` : ""}</div>
         {!data && <p className="muted">Loading…</p>}
         {data && data.friends.length === 0 && <p className="muted">No friends yet.</p>}
-        {data?.friends.map((f) => (
-          <div key={f.id} className="spread" style={{ padding: "8px 0", borderBottom: "1px solid var(--border)" }}>
-            <div>
-              <span className={`dot ${f.online ? "online" : "offline"}`} />
-              <Link to={`/u/${f.username}`}>{f.username}</Link>
-              <span className="muted"> ({f.rating})</span>
-            </div>
-            <span className="control-grid">
-              <ChallengeButton userId={f.id} disabled={!f.online} />
-              <button className="btn-sm" onClick={() => remove(f.id)}>Remove</button>
-            </span>
+        {data && data.friends.length > 0 && (
+          <div className="bordered-list">
+            {data.friends.map((f) => (
+              <div key={f.id} className="bordered-list-row" style={{ gridTemplateColumns: "1fr auto" }}>
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 10, fontSize: 14 }}>
+                  <span className={`dot ${f.online ? "online" : "offline"}`} style={{ margin: 0 }} />
+                  <Link to={`/u/${f.username}`}><strong>{f.username}</strong></Link>
+                  <span className="muted">{f.rating}{!f.online && " · offline"}</span>
+                </span>
+                <span style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                  <ChallengeButton userId={f.id} disabled={!f.online} />
+                  <button className="btn-sm" onClick={() => remove(f.id)}>Remove</button>
+                </span>
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
+        )}
 
-      {data?.outgoing?.length > 0 && (
-        <div className="card">
-          <h2 style={{ marginTop: 0, fontSize: 18 }}>Pending (sent)</h2>
-          {data.outgoing.map((u) => (
-            <div key={u.id} className="spread" style={{ padding: "6px 0" }}>
-              <Link to={`/u/${u.username}`}>{u.username}</Link>
-              <button className="btn-sm" onClick={() => remove(u.id)}>Cancel</button>
+        {data?.outgoing?.length > 0 && (
+          <>
+            <div className="section-label" style={{ marginTop: 36 }}>Pending (sent)</div>
+            <div className="bordered-list">
+              {data.outgoing.map((u) => (
+                <div key={u.id} className="bordered-list-row" style={{ gridTemplateColumns: "1fr auto" }}>
+                  <Link to={`/u/${u.username}`}>{u.username}</Link>
+                  <button className="btn-sm" onClick={() => remove(u.id)}>Cancel</button>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
-      )}
+          </>
+        )}
+      </div>
     </div>
   );
 }

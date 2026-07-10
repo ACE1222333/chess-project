@@ -21,6 +21,13 @@ export function SettingsProvider({ children }) {
   const [slowMotion, setSlowMotion] = useState(
     () => localStorage.getItem("slowMotion") === "true"
   );
+  // Analysis-page display toggles — default on, persisted like the above.
+  const [showBestMoveArrow, setShowBestMoveArrow] = useState(
+    () => localStorage.getItem("showBestMoveArrow") !== "false"
+  );
+  const [showMoveQualityBadges, setShowMoveQualityBadges] = useState(
+    () => localStorage.getItem("showMoveQualityBadges") !== "false"
+  );
 
   useEffect(() => {
     localStorage.setItem("boardTheme", themeKey);
@@ -31,6 +38,12 @@ export function SettingsProvider({ children }) {
   useEffect(() => {
     localStorage.setItem("slowMotion", String(slowMotion));
   }, [slowMotion]);
+  useEffect(() => {
+    localStorage.setItem("showBestMoveArrow", String(showBestMoveArrow));
+  }, [showBestMoveArrow]);
+  useEffect(() => {
+    localStorage.setItem("showMoveQualityBadges", String(showMoveQualityBadges));
+  }, [showMoveQualityBadges]);
 
   const value = useMemo(() => {
     const theme = BOARD_THEMES[themeKey] || BOARD_THEMES[DEFAULT_THEME];
@@ -43,13 +56,17 @@ export function SettingsProvider({ children }) {
       toggleMuted: () => setMuted((m) => !m),
       slowMotion,
       toggleSlowMotion: () => setSlowMotion((s) => !s),
+      showBestMoveArrow,
+      toggleBestMoveArrow: () => setShowBestMoveArrow((s) => !s),
+      showMoveQualityBadges,
+      toggleMoveQualityBadges: () => setShowMoveQualityBadges((s) => !s),
       // All sounds are synthesized at runtime (see sound/engine.js) — no files.
       playSound: (name) => {
         if (muted || !name) return;
         playTone(name);
       },
     };
-  }, [themeKey, muted, slowMotion]);
+  }, [themeKey, muted, slowMotion, showBestMoveArrow, showMoveQualityBadges]);
 
   return (
     <SettingsContext.Provider value={value}>{children}</SettingsContext.Provider>

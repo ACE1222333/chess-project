@@ -28,35 +28,36 @@ export default function Register() {
   }
 
   return (
-    <div className="page-narrow">
-      <h1 className="center">
-        <span className="brand-heading">
-          <BrandMark size={26} /> AcesChessPlayground
-        </span>
-      </h1>
-      <div className="card">
-        <h2 style={{ marginTop: 0 }}>Create account</h2>
-        <form onSubmit={handleSubmit}>
-          <div className="field">
-            <label>Username</label>
-            <input type="text" value={username} onChange={(e) => setUsername(e.target.value)} required />
-          </div>
-          <div className="field">
-            <label>Email</label>
-            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-          </div>
-          <div className="field">
-            <label>Password (min 8 chars)</label>
-            <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} />
-          </div>
-          {error && <p className="error-text">{error}</p>}
-          <button type="submit" className="btn-primary btn-block" disabled={submitting}>
-            {submitting ? "Creating account…" : "Create account"}
-          </button>
-        </form>
-        <p className="muted" style={{ marginBottom: 0 }}>
-          Already have an account? <Link to="/login">Log in</Link>
-        </p>
+    <div className="auth-shell">
+      <div className="auth-shell-inner">
+        <div className="auth-wordmark">
+          <BrandMark size={22} /> AcesChessPlayground
+        </div>
+        <div className="auth-card">
+          <h1>Create your account</h1>
+          <p className="auth-card-sub">Join the ladder — free, rated from move one.</p>
+          <form onSubmit={handleSubmit}>
+            <div className="field">
+              <label>Username</label>
+              <input type="text" placeholder="kairos_98" value={username} onChange={(e) => setUsername(e.target.value)} required />
+            </div>
+            <div className="field">
+              <label>Email</label>
+              <input type="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            </div>
+            <div className="field">
+              <label>Password (min 8 chars)</label>
+              <input type="password" placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} />
+            </div>
+            {error && <p className="error-text">{error}</p>}
+            <button type="submit" className="btn-primary btn-block" disabled={submitting}>
+              {submitting ? "Creating account…" : "Create account"}
+            </button>
+          </form>
+          <p className="auth-card-foot">
+            Already have an account? <Link to="/login">Log in</Link>
+          </p>
+        </div>
       </div>
     </div>
   );

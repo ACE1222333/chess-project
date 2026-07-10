@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
+import { ArrowRight } from "lucide-react";
 
 import { getSocket } from "../socket.js";
 import BackLink from "../components/BackLink.jsx";
+import BrandMark from "../components/BrandMark.jsx";
 
 // minutes|increment presets, grouped by category.
 const TIME_CONTROL_GROUPS = [
@@ -12,6 +14,7 @@ const TIME_CONTROL_GROUPS = [
   { group: "Classical", items: [["30+0", "30|0"]] },
   { group: "Casual", items: [["unlimited", "No clock"]] },
 ];
+const TIME_CONTROL_OPTIONS = TIME_CONTROL_GROUPS.flatMap((g) => g.items);
 
 export default function OnlineLobby() {
   const navigate = useNavigate();
@@ -94,54 +97,62 @@ export default function OnlineLobby() {
     });
   }
 
-  const tcSelect = (
-    <select value={timeControl} onChange={(e) => setTimeControl(e.target.value)}>
-      {TIME_CONTROL_GROUPS.map((g) => (
-        <optgroup key={g.group} label={g.group}>
-          {g.items.map(([value, label]) => (
-            <option key={value} value={value}>{label}</option>
-          ))}
-        </optgroup>
-      ))}
-    </select>
-  );
-
   return (
-    <div className="page" style={{ maxWidth: 480 }}>
-      <div className="spread">
-        <h1 style={{ margin: 0 }}>Play Online</h1>
+    <div className="dashboard">
+      <header className="app-header narrow">
         <BackLink to="/dashboard">Dashboard</BackLink>
-      </div>
+        <span className="app-wordmark">
+          <BrandMark size={18} /> AcesChessPlayground
+        </span>
+      </header>
 
-      {error && <p className="error-text" style={{ marginTop: 12 }}>{error}</p>}
-
-      {/* Quick match (automatic pairing) */}
-      <div className="card" style={{ marginTop: 16 }}>
-        <h2 style={{ marginTop: 0, fontSize: 18 }}>Quick match</h2>
-        <p className="muted" style={{ marginTop: 0 }}>Get paired with an opponent near your rating.</p>
-        <div className="field">
-          <label>Time control</label>
-          {tcSelect}
+      <div className="dashboard-body" style={{ maxWidth: 900 }}>
+        <div className="center" style={{ marginBottom: 36 }}>
+          <div className="eyebrow" style={{ marginBottom: 12 }}>Play Online</div>
+          <h1 style={{ margin: 0 }}>Find your next opponent</h1>
         </div>
-        <button className="btn-primary btn-block" onClick={startMatchmaking}>▶ Play</button>
-      </div>
 
-      {/* Play a friend (room codes) */}
-      <div className="card">
-        <h2 style={{ marginTop: 0, fontSize: 18 }}>Play a friend</h2>
-        <button className="btn-block" onClick={createGame} disabled={busy} style={{ marginBottom: 10 }}>
-          Create game &amp; get code
-        </button>
-        <form onSubmit={joinGame} style={{ display: "flex", gap: 8 }}>
-          <input
-            value={joinCode}
-            onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
-            placeholder="ENTER CODE"
-            maxLength={6}
-            style={{ textTransform: "uppercase", fontFamily: "monospace" }}
-          />
-          <button type="submit" disabled={busy || !joinCode.trim()}>Join</button>
-        </form>
+        {error && <p className="error-text" style={{ marginBottom: 20 }}>{error}</p>}
+
+        <div className="featured-card center" style={{ marginBottom: 20 }}>
+          <div className="setup-card-label">Quick match — pick a time control</div>
+          <div className="chip-row" style={{ justifyContent: "center", marginBottom: 26 }}>
+            {TIME_CONTROL_OPTIONS.map(([value, label]) => (
+              <button
+                key={value}
+                className={`chip${timeControl === value ? " active" : ""}`}
+                onClick={() => setTimeControl(value)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <button className="featured-cta" style={{ border: "none", fontSize: 15, padding: "14px 30px" }} onClick={() => startMatchmaking()}>
+            Find opponent <ArrowRight size={14} />
+          </button>
+        </div>
+
+        <div className="row" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+          <div className="setup-card">
+            <div style={{ fontSize: 16, fontWeight: 600, marginBottom: 6 }}>Create private game</div>
+            <p className="muted" style={{ marginTop: 0, fontSize: 13 }}>Get a code and send it to a friend.</p>
+            <button className="btn-block" onClick={createGame} disabled={busy}>Create</button>
+          </div>
+          <div className="setup-card">
+            <div style={{ fontSize: 16, fontWeight: 600, marginBottom: 6 }}>Join by code</div>
+            <p className="muted" style={{ marginTop: 0, fontSize: 13 }}>Enter a code someone shared with you.</p>
+            <form onSubmit={joinGame} style={{ display: "flex", gap: 8 }}>
+              <input
+                value={joinCode}
+                onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
+                placeholder="ABC123"
+                maxLength={6}
+                style={{ textTransform: "uppercase", fontFamily: "monospace" }}
+              />
+              <button type="submit" disabled={busy || !joinCode.trim()}>Join</button>
+            </form>
+          </div>
+        </div>
       </div>
 
       {/* Searching overlay */}

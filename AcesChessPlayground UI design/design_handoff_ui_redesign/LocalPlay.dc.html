@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Spectral:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { margin: 0; background: #17140F; }
+  </style>
+</helmet>
+
+<div style="min-height:100vh; background:linear-gradient(180deg, #1B1712 0%, #17140F 55%, #141110 100%); color:#EDE6DA; font-family:'Space Grotesk', sans-serif; padding-bottom:80px;">
+
+  <header style="max-width:1180px; margin:0 auto; display:flex; align-items:center; justify-content:space-between; padding:32px 24px 24px;">
+    <a href="#" style="display:inline-flex; align-items:center; gap:8px; color:#9C9284; text-decoration:none; font-size:14px;">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M19 12H5M11 6l-6 6 6 6"></path></svg>
+      Dashboard
+    </a>
+    <span style="font-family:'Spectral', serif; font-size:18px; font-weight:600;">AcesChessPlayground</span>
+  </header>
+
+  <div style="max-width:1180px; margin:0 auto; padding:20px 24px 0; display:grid; grid-template-columns:0.9fr 1.1fr; gap:48px; align-items:center;">
+    <div>
+      <div style="font-size:13px; letter-spacing:0.14em; text-transform:uppercase; color:#8C8172; margin-bottom:12px;">Local Play</div>
+      <h1 style="font-family:'Spectral', serif; font-weight:600; font-size:clamp(32px,4vw,44px); line-height:1.08; margin:0 0 14px;">Two players.<br>One screen.</h1>
+      <p style="color:#9C9284; font-size:15px; max-width:400px; line-height:1.6; margin:0 0 32px;">Set up an over-the-board game — pick a time control and who plays first, then hand off the device.</p>
+
+      <div style="background:#1F1B15; border:1px solid #2C2620; border-radius:4px; padding:26px;">
+        <div style="font-size:12px; letter-spacing:0.1em; text-transform:uppercase; color:#8C8172; margin-bottom:12px;">Time control</div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:24px;">
+          <button style="font:inherit; cursor:pointer; background:#2A241C; border:1px solid #3A342B; color:#C9BFAF; padding:9px 16px; border-radius:2px; font-size:14px;">3 min</button>
+          <button style="font:inherit; cursor:pointer; background:#D89A5C; border:1px solid #D89A5C; color:#1B1712; font-weight:600; padding:9px 16px; border-radius:2px; font-size:14px;">10 min</button>
+          <button style="font:inherit; cursor:pointer; background:#2A241C; border:1px solid #3A342B; color:#C9BFAF; padding:9px 16px; border-radius:2px; font-size:14px;">30 min</button>
+          <button style="font:inherit; cursor:pointer; background:#2A241C; border:1px solid #3A342B; color:#C9BFAF; padding:9px 16px; border-radius:2px; font-size:14px;">No limit</button>
+        </div>
+
+        <div style="font-size:12px; letter-spacing:0.1em; text-transform:uppercase; color:#8C8172; margin-bottom:12px;">Play as</div>
+        <div style="display:flex; gap:10px; margin-bottom:26px;">
+          <button style="flex:1; font:inherit; cursor:pointer; background:#2A241C; border:1px solid #3A342B; color:#EDE6DA; padding:12px; border-radius:2px; font-size:14px; display:flex; align-items:center; justify-content:center; gap:8px;">
+            <span style="width:12px; height:12px; border-radius:50%; background:#EDE6DA; border:1px solid #3A342B; display:inline-block;"></span> White
+          </button>
+          <button style="flex:1; font:inherit; cursor:pointer; background:#D89A5C; border:1px solid #D89A5C; color:#1B1712; font-weight:600; padding:12px; border-radius:2px; font-size:14px; display:flex; align-items:center; justify-content:center; gap:8px;">
+            Random
+          </button>
+          <button style="flex:1; font:inherit; cursor:pointer; background:#2A241C; border:1px solid #3A342B; color:#EDE6DA; padding:12px; border-radius:2px; font-size:14px; display:flex; align-items:center; justify-content:center; gap:8px;">
+            <span style="width:12px; height:12px; border-radius:50%; background:#2A241C; border:1px solid #EDE6DA; display:inline-block;"></span> Black
+          </button>
+        </div>
+
+        <button style="width:100%; font:inherit; cursor:pointer; background:#D89A5C; border:1px solid #D89A5C; color:#1B1712; font-weight:700; font-size:15px; padding:13px; border-radius:2px;">Start game</button>
+      </div>
+    </div>
+
+    <div style="display:flex; justify-content:center;">
+      <div style="display:grid; grid-template-columns:repeat(8, 36px); grid-template-rows:repeat(8, 36px); border:1px solid #3A342B; box-shadow:0 20px 60px rgba(0,0,0,0.45);">
+        <sc-for list="{{ boardCells }}" as="cell" hint-placeholder-count="64">
+          <div style="width:36px; height:36px; background:{{ cell.bg }}; display:flex; align-items:center; justify-content:center;">
+            <sc-if value="{{ cell.piece }}" hint-placeholder-val="{{ false }}">
+              <span style="width:{{ cell.pieceSize }}px; height:{{ cell.pieceSize }}px; border-radius:50%; background:{{ cell.pieceColor }}; border:1px solid rgba(0,0,0,0.25); display:inline-block;"></span>
+            </sc-if>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+  </div>
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;: {&quot;width&quot;: 1280, &quot;height&quot;: 780}}">
+class Component extends DCLogic {
+  renderVals() {
+    const light = "#E4D9C4";
+    const dark = "#8B6F4E";
+    const black = "#2A241C";
+    const white = "#EDE6DA";
+    const cells = [];
+    for (let row = 0; row < 8; row++) {
+      for (let col = 0; col < 8; col++) {
+        const bg = (row + col) % 2 === 0 ? light : dark;
+        let piece = false, pieceSize = 0, pieceColor = null;
+        if (row === 0 || row === 7) {
+          piece = true;
+          pieceSize = 21;
+          pieceColor = row === 0 ? black : white;
+        } else if (row === 1 || row === 6) {
+          piece = true;
+          pieceSize = 15;
+          pieceColor = row === 1 ? black : white;
+        }
+        cells.push({ bg, piece, pieceSize, pieceColor });
+      }
+    }
+    return { boardCells: cells };
+  }
+}
+</script>
+</body>
+</html>

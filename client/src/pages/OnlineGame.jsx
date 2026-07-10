@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { Chess } from "chess.js";
 import {
   Zap,
@@ -18,6 +18,7 @@ import {
 import { getSocket } from "../socket.js";
 import { useSettings } from "../context/SettingsContext.jsx";
 import ChessBoard from "../components/ChessBoard.jsx";
+import GameEndModal from "../components/GameEndModal.jsx";
 import MoveHistory from "../components/MoveHistory.jsx";
 import { formatClock } from "../components/PlayerBar.jsx";
 import CapturedTray from "../components/CapturedTray.jsx";
@@ -93,6 +94,9 @@ export default function OnlineGame() {
   const [flip, setFlip] = useState(false);
   const [viewPly, setViewPly] = useState(null); // null = following live position
   const [, forceTick] = useState(0);
+  const [modalDismissed, setModalDismissed] = useState(false);
+  const [findingNewGame, setFindingNewGame] = useState(false);
+  const [findElapsed, setFindElapsed] = useState(0);
 
   const chessRef = useRef(new Chess());
   const receivedAtRef = useRef(Date.now());
@@ -101,6 +105,7 @@ export default function OnlineGame() {
   const premoveRef = useRef(null);
   const prevHistRef = useRef(null);
   const prevOverRef = useRef(false);
+  const findingNewGameRef = useRef(false);
 
   const setPremove = (pm) => {
     premoveRef.current = pm;
@@ -117,6 +122,13 @@ export default function OnlineGame() {
     }
     setState(s);
   }, []);
+
+  // A fresh game (new code, e.g. after a rematch or a "New game" requeue)
+  // should show its own modal and not still be "finding".
+  useEffect(() => {
+    setModalDismissed(false);
+    setFindingNewGame(false);
+  }, [code]);
 
   useEffect(() => {
     const socket = getSocket();
@@ -141,8 +153,55 @@ export default function OnlineGame() {
       socket.off("game:rematch-start", onRematch);
       socket.off("connect", doResync);
       socket.emit("game:leave", { code });
+      // Leaving this game page while still searching for a new one — don't
+      // leave an orphaned entry sitting in the matchmaking queue.
+      if (findingNewGameRef.current) socket.emit("matchmaking:cancel");
     };
   }, [code, applyState, navigate]);
+
+  // "New game" (from the result modal or the side panel) searches for a
+  // fresh opponent at the same time control WITHOUT leaving this page — the
+  // board stays put showing a "finding opponent" state, then we navigate
+  // straight to the new game once matched, same as the deferred-join
+  // pattern used on the lobby page (see OnlineLobby.jsx history for why a
+  // setTimeout matters under React StrictMode).
+  useEffect(() => {
+    if (!findingNewGame) return;
+    const socket = getSocket();
+    const onFound = (m) => {
+      setFindingNewGame(false);
+      navigate(`/play/online/${m.code}`);
+    };
+    const onCancelled = () => setFindingNewGame(false);
+    socket.on("match:found", onFound);
+    socket.on("matchmaking:cancelled", onCancelled);
+    return () => {
+      socket.off("match:found", onFound);
+      socket.off("matchmaking:cancelled", onCancelled);
+    };
+  }, [findingNewGame, navigate]);
+
+  useEffect(() => {
+    findingNewGameRef.current = findingNewGame;
+  }, [findingNewGame]);
+
+  // Elapsed-time ticker while finding a new game.
+  useEffect(() => {
+    if (!findingNewGame) return;
+    setFindElapsed(0);
+    const started = Date.now();
+    const id = setInterval(() => setFindElapsed(Math.floor((Date.now() - started) / 1000)), 500);
+    return () => clearInterval(id);
+  }, [findingNewGame]);
+
+  function findNewGame() {
+    setFindingNewGame(true);
+    setTimeout(() => getSocket().emit("matchmaking:join", { timeControl: state.timeControl }), 0);
+  }
+  function cancelFindNewGame() {
+    getSocket().emit("matchmaking:cancel");
+    setFindingNewGame(false);
+  }
 
   // Sounds from the server's move result; also run queued premoves.
   useEffect(() => {
@@ -179,19 +238,29 @@ export default function OnlineGame() {
   // Stop following live moves once the player rewinds; reset on entering a new game.
   useEffect(() => setViewPly(null), [code]);
 
-  // Low-time warning: soft tick once when YOUR clock first drops below 10s.
-  const lowWarnedRef = useRef(false);
+  // Low-time warnings: soft tick once when YOUR clock first drops below each
+  // threshold — an early heads-up at 1 minute, then a more urgent one at 10s.
+  const warn60Ref = useRef(false);
+  const warn10Ref = useRef(false);
   useEffect(() => {
     const id = setInterval(() => {
       const s = stateRef.current;
       if (!s || !s.timed || !s.clockRunning || !myColor || s.turn !== myColor) return;
       const base = myColor === "w" ? s.clocks.white : s.clocks.black;
       const live = base - (Date.now() - receivedAtRef.current);
-      if (live <= 10000 && live > 0 && !lowWarnedRef.current) {
-        lowWarnedRef.current = true;
+
+      if (live <= 60000 && live > 0 && !warn60Ref.current) {
+        warn60Ref.current = true;
+        playSound("lowtime");
+      } else if (live > 60500) {
+        warn60Ref.current = false;
+      }
+
+      if (live <= 10000 && live > 0 && !warn10Ref.current) {
+        warn10Ref.current = true;
         playSound("lowtime");
       } else if (live > 10500) {
-        lowWarnedRef.current = false;
+        warn10Ref.current = false;
       }
     }, 250);
     return () => clearInterval(id);
@@ -363,20 +432,6 @@ export default function OnlineGame() {
     );
   };
 
-  let resultText = null;
-  if (state.over) {
-    if (state.aborted) resultText = "Game aborted — doesn't count.";
-    else if (state.result) {
-      const { winner, reason, resultStr } = state.result;
-      let who;
-      if (!winner) who = "Draw";
-      else if (winner === myColor) who = "You won";
-      else if (myColor) who = "You lost";
-      else who = winner === "w" ? "White won" : "Black won";
-      resultText = `${who} — ${reason} (${resultStr})`;
-    }
-  }
-
   const drawFromOpponent = state.drawOfferBy && state.drawOfferBy !== myColor;
   const drawPending = state.drawOfferBy && state.drawOfferBy === myColor;
   const takebackFromOpponent = state.takebackOfferBy && state.takebackOfferBy !== myColor;
@@ -404,7 +459,6 @@ export default function OnlineGame() {
           <strong style={{ fontFamily: "monospace", fontSize: 20 }}>{code}</strong>
         </div>
       )}
-      {resultText && <div className="status-banner over">{resultText}</div>}
       {toast && <div className="error-text" style={{ margin: "8px 0" }}>{toast}</div>}
 
       {drawFromOpponent && !state.over && (
@@ -478,7 +532,7 @@ export default function OnlineGame() {
             allowDragging={canPlay && isLive}
             interactive={canPlay && isLive}
             id="online-board"
-            maxWidth={680}
+            maxWidth={560}
           />
           {row(bottomColor, "gp-row-mobile-bar")}
 
@@ -504,6 +558,44 @@ export default function OnlineGame() {
                 </div>
               </div>
             </div>
+          )}
+
+          {findingNewGame ? (
+            <div className="game-end-overlay">
+              <div className="game-end-modal center">
+                <div className="spinner" />
+                <p style={{ fontWeight: 600, marginBottom: 4 }}>Finding a new opponent…</p>
+                <p className="muted" style={{ marginTop: 0 }}>
+                  {state.timeControl === "unlimited" ? "No clock" : state.timeControl} · {findElapsed}s
+                </p>
+                <button onClick={cancelFindNewGame}>Cancel</button>
+              </div>
+            </div>
+          ) : (
+            state.over &&
+            !modalDismissed && (
+              <GameEndModal
+                perspective={myColor}
+                result={state.result}
+                aborted={state.aborted}
+                players={{
+                  white: state.players.white && {
+                    name: state.players.white.username,
+                    ratingDelta: state.ratingResult?.[state.players.white.userId]?.delta ?? null,
+                  },
+                  black: state.players.black && {
+                    name: state.players.black.username,
+                    ratingDelta: state.ratingResult?.[state.players.black.userId]?.delta ?? null,
+                  },
+                }}
+                onRematch={myColor ? () => emit("game:rematch-offer") : undefined}
+                rematchLabel={rematchPending ? "Rematch offered…" : "Rematch"}
+                rematchDisabled={rematchPending}
+                onNewGame={findNewGame}
+                onAnalysis={state.gameId ? () => navigate(`/analysis/${state.gameId}`) : undefined}
+                onClose={() => setModalDismissed(true)}
+              />
+            )
           )}
         </div>
 
@@ -560,7 +652,9 @@ export default function OnlineGame() {
                 <button className="btn-primary" onClick={() => emit("game:rematch-offer")} disabled={rematchPending}>
                   {rematchPending ? "Rematch offered…" : "Rematch"}
                 </button>
-                <Link to="/play/online" className="btn center">New game</Link>
+                <button className="center" onClick={findNewGame} disabled={findingNewGame}>
+                  New game
+                </button>
               </div>
             ) : (
               <div className="gp-actions">

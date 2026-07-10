@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Spectral:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { margin: 0; background: #17140F; }
+  </style>
+</helmet>
+
+<div style="min-height:100vh; background:linear-gradient(180deg, #1B1712 0%, #17140F 55%, #141110 100%); color:#EDE6DA; font-family:'Space Grotesk', sans-serif; padding-bottom:80px;">
+
+  <header style="max-width:900px; margin:0 auto; display:flex; align-items:center; justify-content:space-between; padding:32px 24px 24px;">
+    <a href="#" style="display:inline-flex; align-items:center; gap:8px; color:#9C9284; text-decoration:none; font-size:14px;">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M19 12H5M11 6l-6 6 6 6"></path></svg>
+      Dashboard
+    </a>
+    <span style="font-family:'Spectral', serif; font-size:18px; font-weight:600;">AcesChessPlayground</span>
+  </header>
+
+  <div style="max-width:900px; margin:0 auto; padding:20px 24px 0;">
+    <div style="text-align:center; margin-bottom:36px;">
+      <div style="font-size:13px; letter-spacing:0.14em; text-transform:uppercase; color:#8C8172; margin-bottom:12px;">Play Online</div>
+      <h1 style="font-family:'Spectral', serif; font-weight:600; font-size:clamp(32px,4vw,44px); margin:0;">Find your next opponent</h1>
+    </div>
+
+    <div style="background:linear-gradient(120deg, #2A2018 0%, #221B14 100%); border:1px solid #3A342B; border-radius:4px; padding:36px 40px; text-align:center; margin-bottom:20px;">
+      <div style="font-size:12px; letter-spacing:0.1em; text-transform:uppercase; color:#8C8172; margin-bottom:16px;">Quick match — pick a time control</div>
+      <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-bottom:26px;">
+        <button style="font:inherit; cursor:pointer; background:#2A241C; border:1px solid #3A342B; color:#C9BFAF; padding:10px 18px; border-radius:2px; font-size:14px;">1 min</button>
+        <button style="font:inherit; cursor:pointer; background:#2A241C; border:1px solid #3A342B; color:#C9BFAF; padding:10px 18px; border-radius:2px; font-size:14px;">3 min</button>
+        <button style="font:inherit; cursor:pointer; background:#D89A5C; border:1px solid #D89A5C; color:#1B1712; font-weight:600; padding:10px 18px; border-radius:2px; font-size:14px;">5 min</button>
+        <button style="font:inherit; cursor:pointer; background:#2A241C; border:1px solid #3A342B; color:#C9BFAF; padding:10px 18px; border-radius:2px; font-size:14px;">10 min</button>
+        <button style="font:inherit; cursor:pointer; background:#2A241C; border:1px solid #3A342B; color:#C9BFAF; padding:10px 18px; border-radius:2px; font-size:14px;">30 min</button>
+      </div>
+      <button style="display:inline-flex; align-items:center; gap:10px; background:#D89A5C; color:#1B1712; font-weight:700; font-size:15px; padding:14px 30px; border-radius:2px; border:1px solid #D89A5C; cursor:pointer;">
+        Find opponent
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
+      </button>
+    </div>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+      <div style="background:#1F1B15; border:1px solid #2C2620; border-radius:4px; padding:22px;">
+        <div style="font-size:16px; font-weight:600; margin-bottom:6px;">Create private game</div>
+        <p style="color:#8C8172; font-size:13px; margin:0 0 16px; line-height:1.5;">Get a code and send it to a friend.</p>
+        <button style="width:100%; font:inherit; cursor:pointer; background:transparent; border:1px solid #3A342B; color:#EDE6DA; padding:10px; border-radius:2px; font-size:14px;">Create</button>
+      </div>
+      <div style="background:#1F1B15; border:1px solid #2C2620; border-radius:4px; padding:22px;">
+        <div style="font-size:16px; font-weight:600; margin-bottom:6px;">Join by code</div>
+        <p style="color:#8C8172; font-size:13px; margin:0 0 16px; line-height:1.5;">Enter a code someone shared with you.</p>
+        <div style="display:flex; gap:8px;">
+          <input placeholder="ABC123" style="flex:1; font:inherit; color:#EDE6DA; background:#17140F; border:1px solid #3A342B; border-radius:2px; padding:9px 10px;">
+          <button style="font:inherit; cursor:pointer; background:transparent; border:1px solid #3A342B; color:#EDE6DA; padding:9px 16px; border-radius:2px; font-size:14px;">Join</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;: {&quot;width&quot;: 1000, &quot;height&quot;: 780}}"></script>
+</body>
+</html>

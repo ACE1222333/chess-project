@@ -27,31 +27,32 @@ export default function Login() {
   }
 
   return (
-    <div className="page-narrow">
-      <h1 className="center">
-        <span className="brand-heading">
-          <BrandMark size={26} /> AcesChessPlayground
-        </span>
-      </h1>
-      <div className="card">
-        <h2 style={{ marginTop: 0 }}>Log in</h2>
-        <form onSubmit={handleSubmit}>
-          <div className="field">
-            <label>Email</label>
-            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-          </div>
-          <div className="field">
-            <label>Password</label>
-            <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
-          </div>
-          {error && <p className="error-text">{error}</p>}
-          <button type="submit" className="btn-primary btn-block" disabled={submitting}>
-            {submitting ? "Logging in…" : "Log in"}
-          </button>
-        </form>
-        <p className="muted" style={{ marginBottom: 0 }}>
-          No account? <Link to="/register">Register</Link>
-        </p>
+    <div className="auth-shell">
+      <div className="auth-shell-inner">
+        <div className="auth-wordmark">
+          <BrandMark size={22} /> AcesChessPlayground
+        </div>
+        <div className="auth-card">
+          <h1>Welcome back</h1>
+          <p className="auth-card-sub">Log in to continue your ladder run.</p>
+          <form onSubmit={handleSubmit}>
+            <div className="field">
+              <label>Email</label>
+              <input type="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            </div>
+            <div className="field">
+              <label>Password</label>
+              <input type="password" placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} required />
+            </div>
+            {error && <p className="error-text">{error}</p>}
+            <button type="submit" className="btn-primary btn-block" disabled={submitting}>
+              {submitting ? "Logging in…" : "Log in"}
+            </button>
+          </form>
+          <p className="auth-card-foot">
+            New here? <Link to="/register">Create an account</Link>
+          </p>
+        </div>
       </div>
     </div>
   );

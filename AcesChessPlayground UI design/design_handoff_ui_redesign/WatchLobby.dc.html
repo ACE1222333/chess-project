@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Spectral:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { margin: 0; background: #17140F; }
+  </style>
+</helmet>
+
+<div style="min-height:100vh; background:linear-gradient(180deg, #1B1712 0%, #17140F 55%, #141110 100%); color:#EDE6DA; font-family:'Space Grotesk', sans-serif; padding-bottom:80px;">
+
+  <header style="max-width:900px; margin:0 auto; display:flex; align-items:center; justify-content:space-between; padding:32px 24px 24px;">
+    <a href="#" style="display:inline-flex; align-items:center; gap:8px; color:#9C9284; text-decoration:none; font-size:14px;">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M19 12H5M11 6l-6 6 6 6"></path></svg>
+      Dashboard
+    </a>
+    <span style="font-family:'Spectral', serif; font-size:18px; font-weight:600;">AcesChessPlayground</span>
+  </header>
+
+  <div style="max-width:900px; margin:0 auto; padding:20px 24px 0;">
+    <div style="display:flex; align-items:baseline; justify-content:space-between; margin-bottom:24px;">
+      <h1 style="font-family:'Spectral', serif; font-weight:600; font-size:clamp(28px,4vw,38px); margin:0;">Live now</h1>
+      <span style="font-size:13px; color:#8C8172;">6 games in progress</span>
+    </div>
+
+    <div style="display:flex; flex-direction:column; border:1px solid #2C2620; border-radius:4px; overflow:hidden;">
+      <a href="#" style="display:grid; grid-template-columns:1fr auto auto auto; align-items:center; gap:20px; padding:20px 22px; text-decoration:none; color:inherit; border-bottom:1px solid #2C2620;">
+        <span style="font-size:15px;"><strong>mira_v</strong> <span style="color:#8C8172;">(1602)</span> vs <strong>opening_book</strong> <span style="color:#8C8172;">(1588)</span></span>
+        <span style="font-size:12px; color:#8C8172;">10 min</span>
+        <span style="font-size:12px; color:#8C8172;">move 24</span>
+        <span style="font-size:13px; color:#D89A5C; display:inline-flex; align-items:center; gap:6px;">
+          <span style="width:7px; height:7px; border-radius:50%; background:#7FA98B; display:inline-block;"></span> Watch
+        </span>
+      </a>
+      <a href="#" style="display:grid; grid-template-columns:1fr auto auto auto; align-items:center; gap:20px; padding:20px 22px; text-decoration:none; color:inherit; border-bottom:1px solid #2C2620;">
+        <span style="font-size:15px;"><strong>rook_dna</strong> <span style="color:#8C8172;">(1740)</span> vs <strong>kairos_98</strong> <span style="color:#8C8172;">(1487)</span></span>
+        <span style="font-size:12px; color:#8C8172;">3 min</span>
+        <span style="font-size:12px; color:#8C8172;">move 11</span>
+        <span style="font-size:13px; color:#D89A5C; display:inline-flex; align-items:center; gap:6px;">
+          <span style="width:7px; height:7px; border-radius:50%; background:#7FA98B; display:inline-block;"></span> Watch
+        </span>
+      </a>
+      <a href="#" style="display:grid; grid-template-columns:1fr auto auto auto; align-items:center; gap:20px; padding:20px 22px; text-decoration:none; color:inherit; border-bottom:1px solid #2C2620;">
+        <span style="font-size:15px;"><strong>bishop_pair</strong> <span style="color:#8C8172;">(1955)</span> vs <strong>castled_early</strong> <span style="color:#8C8172;">(1902)</span></span>
+        <span style="font-size:12px; color:#8C8172;">30 min</span>
+        <span style="font-size:12px; color:#8C8172;">move 41</span>
+        <span style="font-size:13px; color:#D89A5C; display:inline-flex; align-items:center; gap:6px;">
+          <span style="width:7px; height:7px; border-radius:50%; background:#7FA98B; display:inline-block;"></span> Watch
+        </span>
+      </a>
+      <a href="#" style="display:grid; grid-template-columns:1fr auto auto auto; align-items:center; gap:20px; padding:20px 22px; text-decoration:none; color:inherit;">
+        <span style="font-size:15px;"><strong>en_passant_</strong> <span style="color:#8C8172;">(1340)</span> vs <strong>fianchetto99</strong> <span style="color:#8C8172;">(1361)</span></span>
+        <span style="font-size:12px; color:#8C8172;">5 min</span>
+        <span style="font-size:12px; color:#8C8172;">move 6</span>
+        <span style="font-size:13px; color:#D89A5C; display:inline-flex; align-items:center; gap:6px;">
+          <span style="width:7px; height:7px; border-radius:50%; background:#7FA98B; display:inline-block;"></span> Watch
+        </span>
+      </a>
+    </div>
+  </div>
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;: {&quot;width&quot;: 1000, &quot;height&quot;: 700}}"></script>
+</body>
+</html>

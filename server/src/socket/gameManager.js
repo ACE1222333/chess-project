@@ -113,6 +113,7 @@ function buildState(game, io) {
   }
   return {
     code: game.code,
+    gameId: game.gameId || null, // DB row id once persisted — powers the post-game "Analysis" link
     timeControl: game.timeControl,
     timed: game.timed,
     isRated: !!game.isRated,
@@ -179,9 +180,8 @@ function endGame(io, game, { winner, reason }) {
 async function persist(io, game) {
   if (game.saved) return;
   game.saved = true;
-  let gameId = null;
   try {
-    gameId = await saveGame({
+    game.gameId = await saveGame({
       whiteId: game.white?.userId ?? null,
       blackId: game.black?.userId ?? null,
       pgn: game.chess.pgn(),
@@ -201,7 +201,7 @@ async function persist(io, game) {
       const scoreFor = (color) =>
         game.result.winner === color ? 1 : game.result.winner ? 0 : 0.5;
       const result = await applyRatingResults(
-        gameId,
+        game.gameId,
         { userId: game.white.userId, score: scoreFor("w") },
         { userId: game.black.userId, score: scoreFor("b") }
       );
@@ -209,11 +209,15 @@ async function persist(io, game) {
         [game.white.userId]: result[game.white.userId],
         [game.black.userId]: result[game.black.userId],
       };
-      emitState(io, game); // follow-up broadcast carrying the rating deltas
     } catch (err) {
       console.error("[game] Failed to apply rating change:", err.message);
     }
   }
+
+  // Single follow-up broadcast carrying whatever became available above —
+  // the DB gameId (for the post-game "Analysis" link) and, for rated games,
+  // the rating deltas.
+  emitState(io, game);
 }
 
 // --- Socket handlers ---------------------------------------------------------

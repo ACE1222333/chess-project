@@ -1,10 +1,13 @@
 /**
- * Pure analysis helpers (no engine / no React) so they can be unit-tested.
+ * Pure analysis helpers (no engine / no React, aside from chess.js which is
+ * already a core dependency) so they can be unit-tested.
  *
  * Convention: a "white score" is centipawns from White's perspective, with
  * mate encoded as a large magnitude near ±MATE. Stockfish reports scores from
  * the side-to-move's perspective, so we normalize first.
  */
+import { Chess } from "chess.js";
+
 export const MATE = 100000;
 
 /** Normalize an engine score {cp}|{mate} (side-to-move) to White's perspective. */
@@ -37,8 +40,9 @@ export function winPercent(whiteScore) {
   return 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cp)) - 1);
 }
 
-const TAGS = ["Best", "Good", "Inaccuracy", "Mistake", "Blunder"];
+const TAGS = ["Brilliant", "Best", "Good", "Inaccuracy", "Mistake", "Blunder"];
 export const TAG_META = {
+  Brilliant: { color: "var(--accent)", symbol: "!!" },
   Best: { color: "var(--success)", symbol: "★" },
   Good: { color: "var(--success)", symbol: "" },
   Inaccuracy: { color: "var(--accent)", symbol: "?!" },
@@ -46,18 +50,65 @@ export const TAG_META = {
   Blunder: { color: "var(--danger)", symbol: "??" },
 };
 
+/** Piece values used only for the brilliancy sacrifice check below. */
+const PIECE_VALUE = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
+
+/**
+ * Is the piece that just landed on `toSquare` capturable by an opponent
+ * piece of equal-or-lesser value? Used to detect a genuine sacrifice for
+ * the "Brilliant" tag — a piece hanging to a lesser/equal attacker that the
+ * mover chose to allow anyway.
+ */
+function isHanging(afterFen, toSquare, movedPieceType) {
+  let chess;
+  try {
+    chess = new Chess(afterFen);
+  } catch {
+    return false;
+  }
+  const movedValue = PIECE_VALUE[String(movedPieceType).toLowerCase()] || 0;
+  const replies = chess.moves({ verbose: true });
+  return replies.some(
+    (m) => m.to === toSquare && /[ce]/.test(m.flags) && (PIECE_VALUE[m.piece.toLowerCase()] || 0) <= movedValue
+  );
+}
+
 /**
  * Classify a played move.
  *  - beforeWhite: eval of the position BEFORE the move (best play) — white score
  *  - afterWhite:  eval of the position AFTER the played move — white score
  *  - moverColor: 'w' | 'b'
  *  - playedUci / bestUci: to detect an exactly-best move
+ *  - afterFen / toSquare / pieceType (optional): the resulting FEN, the move's
+ *      destination square, and the moved piece's type — enables upgrading an
+ *      exactly-best move to "Brilliant" when it's also a real sacrifice
+ *      (piece left hanging to an equal-or-lesser attacker) that still leaves
+ *      the mover in good shape, in a position that wasn't already decided.
  * Thresholds (mover's centipawn loss): <0.2 Good, 0.2–0.5 Inaccuracy,
  * 0.5–1.0 Mistake, >1.0 or a missed mate = Blunder. Playing the engine's top
- * move = Best.
+ * move = Best (or Brilliant, see above).
  */
-export function classifyMove({ beforeWhite, afterWhite, moverColor, playedUci, bestUci }) {
-  if (playedUci && bestUci && playedUci === bestUci) return "Best";
+export function classifyMove({
+  beforeWhite,
+  afterWhite,
+  moverColor,
+  playedUci,
+  bestUci,
+  afterFen,
+  toSquare,
+  pieceType,
+}) {
+  if (playedUci && bestUci && playedUci === bestUci) {
+    if (afterFen && toSquare && pieceType && Math.abs(beforeWhite) <= 600) {
+      const sign = moverColor === "w" ? 1 : -1;
+      const value = PIECE_VALUE[String(pieceType).toLowerCase()] || 0;
+      const afterMover = sign * afterWhite;
+      if (value >= 3 && afterMover >= -100 && isHanging(afterFen, toSquare, pieceType)) {
+        return "Brilliant";
+      }
+    }
+    return "Best";
+  }
 
   const sign = moverColor === "w" ? 1 : -1;
   const before = sign * beforeWhite; // best the mover could get

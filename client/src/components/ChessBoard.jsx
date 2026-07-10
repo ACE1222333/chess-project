@@ -3,6 +3,7 @@ import { Chessboard } from "react-chessboard";
 
 import { useSettings } from "../context/SettingsContext.jsx";
 import { useReducedMotion } from "../lib/motion/useReducedMotion.js";
+import MoveQualityBadge from "./MoveQualityBadge.jsx";
 
 /** Squares currently occupied by a piece, parsed from a FEN. */
 function occupiedSquares(fen) {
@@ -46,6 +47,10 @@ function occupiedSquares(fen) {
  *  - interactive (default true) — enable click-to-move
  *  - allowDragging (default true)
  *  - boardOrientation, id, maxWidth (px cap on the rendered board, default 480)
+ *  - moveQualityBadge: { square, tag } | null — Analysis-only. When set, draws
+ *      a small chess.com-style move-quality icon badge in the corner of that
+ *      one square (see MoveQualityBadge.jsx). Omitted entirely everywhere else,
+ *      so it never changes rendering for live/local play or replay.
  */
 const PREMOVE_COLOR = "rgba(90, 140, 235, 0.55)";
 
@@ -64,6 +69,7 @@ export default function ChessBoard({
   boardOrientation = "white",
   id = "board",
   maxWidth = 480,
+  moveQualityBadge = null,
 }) {
   const { theme } = useSettings();
   const reducedMotion = useReducedMotion();
@@ -243,6 +249,18 @@ export default function ChessBoard({
       ? {
           onSquareClick: ({ square }) => activate(square),
           onPieceClick: ({ square }) => activate(square),
+        }
+      : {}),
+    // Only wired up when a badge is actually requested (Analysis view) — every
+    // other board keeps the library's default square rendering untouched.
+    ...(moveQualityBadge
+      ? {
+          squareRenderer: ({ square, children }) => (
+            <div style={{ width: "100%", height: "100%", position: "relative", ...squareStyles[square] }}>
+              {children}
+              {moveQualityBadge.square === square && <MoveQualityBadge tag={moveQualityBadge.tag} />}
+            </div>
+          ),
         }
       : {}),
   };

@@ -102,16 +102,24 @@ export function useChessGame(initialFen) {
     const turn = game.turn(); // side to move
 
     let outcome = null; // human-readable result
+    let reason = null; // slug matching the server's gameManager.js result.reason vocabulary
+    let winner = null; // 'w' | 'b' | null — who the game-over favors, if anyone
     if (isCheckmate) {
-      outcome = turn === "w" ? "Black wins by checkmate" : "White wins by checkmate";
+      winner = turn === "w" ? "b" : "w";
+      outcome = winner === "w" ? "White wins by checkmate" : "Black wins by checkmate";
+      reason = "checkmate";
     } else if (isStalemate) {
       outcome = "Draw by stalemate";
+      reason = "stalemate";
     } else if (isThreefold) {
       outcome = "Draw by threefold repetition";
+      reason = "threefold repetition";
     } else if (isInsufficient) {
       outcome = "Draw by insufficient material";
+      reason = "insufficient material";
     } else if (isDraw) {
       outcome = "Draw (50-move rule)";
+      reason = "fifty-move rule";
     }
 
     return {
@@ -122,6 +130,8 @@ export function useChessGame(initialFen) {
       isDraw: isDraw || isStalemate,
       isGameOver: game.isGameOver(),
       outcome,
+      reason,
+      winner,
     };
   }, [game, fen]);
 

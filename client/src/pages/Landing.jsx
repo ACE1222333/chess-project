@@ -1,14 +1,13 @@
 import { useRef } from "react";
 import { Link } from "react-router-dom";
+import { ArrowRight } from "lucide-react";
 
 import MarketingLayout from "../components/marketing/MarketingLayout.jsx";
 import MagneticButton from "../components/marketing/MagneticButton.jsx";
-import ChessBoard from "../components/ChessBoard.jsx";
+import DecorativeBoard from "../components/DecorativeBoard.jsx";
 import BrandMark from "../components/BrandMark.jsx";
 import { gsap, SplitText, useGSAP } from "../lib/motion/gsapConfig.js";
 import "../components/marketing/landing.css";
-
-const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 
 const FEATURES = [
   {
@@ -43,7 +42,8 @@ export default function Landing() {
         const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
         tl.from(split.words, { yPercent: 120, opacity: 0, duration: 0.9, stagger: 0.07 })
           .from(".hero-sub", { y: 24, opacity: 0, duration: 0.7 }, "-=0.5")
-          .from(".hero-cta", { y: 24, opacity: 0, duration: 0.7 }, "-=0.5");
+          .from(".hero-cta", { y: 24, opacity: 0, duration: 0.7 }, "-=0.5")
+          .from(".hero-board-wrap", { y: 24, opacity: 0, duration: 0.7 }, "-=0.7");
 
         // --- Hero board parallax, tied directly to scroll (scrub) ---
         gsap.to(boardWrapRef.current, {
@@ -74,7 +74,7 @@ export default function Landing() {
 
       // Reduced-motion: simple opacity fades, no split/stagger/parallax/pin.
       mm.add("(prefers-reduced-motion: reduce)", () => {
-        gsap.set([".hero-headline", ".hero-sub", ".hero-cta", ".feature-card"], { clearProps: "all" });
+        gsap.set([".hero-headline", ".hero-sub", ".hero-cta", ".hero-board-wrap", ".feature-card"], { clearProps: "all" });
         gsap.from([".hero-headline", ".hero-sub", ".hero-cta"], { opacity: 0, duration: 0.6, stagger: 0.1 });
       });
 
@@ -96,17 +96,8 @@ export default function Landing() {
         </nav>
 
         <section className="hero" ref={heroRef}>
-          <div className="hero-board-wrap" ref={boardWrapRef} aria-hidden="true">
-            <ChessBoard
-              position={START_FEN}
-              interactive={false}
-              allowDragging={false}
-              id="hero-board"
-              maxWidth={640}
-            />
-          </div>
-
           <div className="hero-copy">
+            <div className="hero-eyebrow">A modern chess club</div>
             <h1 className="hero-headline" ref={headlineRef}>
               Chess, sharpened.
             </h1>
@@ -115,17 +106,22 @@ export default function Landing() {
               built for people who actually want to play.
             </p>
             <MagneticButton as={Link} to="/register" className="btn-primary hero-cta">
-              Play now
+              Play now <ArrowRight size={14} />
             </MagneticButton>
+          </div>
+
+          <div className="hero-board-wrap" ref={boardWrapRef} aria-hidden="true">
+            <DecorativeBoard cellSize={34} />
           </div>
         </section>
 
         <section className="feature-pin" ref={pinRef}>
           <div className="feature-pin-inner">
             <h2 className="feature-pin-title">Built for the way you actually play</h2>
-            <div className="feature-cards">
-              {FEATURES.map((f) => (
+            <div className="feature-columns">
+              {FEATURES.map((f, i) => (
                 <div className="feature-card" key={f.title}>
+                  <div className="feature-num">{String(i + 1).padStart(2, "0")}</div>
                   <h3>{f.title}</h3>
                   <p>{f.body}</p>
                 </div>
